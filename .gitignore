@@ -7,6 +7,5 @@ node_modules/
 .DS_Store
 
 # 로컬에만 보관 (GitHub에 올리지 않음)
-docs/
 *.rtf
 KakaoTalk_Photo_*
