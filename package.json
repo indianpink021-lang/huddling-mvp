@@ -1,0 +1,12 @@
+{
+  "name": "tavily-search-tester",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tavily Search API 검색 품질 검증용 로컬 테스트 도구",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

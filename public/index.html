@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Tavily 검색 테스트</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --text: #1d2129; --muted: #6b7280;
+    --line: #e5e7eb; --accent: #2563eb; --err-bg: #fef2f2; --err: #b91c1c;
+    --code-bg: #0f172a; --code: #e2e8f0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.6 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 20px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 20px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 16px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  input[type=text] { flex: 1; min-width: 200px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; font-size: 15px; }
+  button { padding: 10px 18px; border: 0; border-radius: 8px; background: var(--accent); color: #fff; font-size: 15px; cursor: pointer; }
+  button.secondary { background: #fff; color: var(--text); border: 1px solid var(--line); padding: 6px 12px; font-size: 13px; }
+  button:disabled { opacity: .5; cursor: default; }
+  .opts { margin-top: 12px; gap: 16px; font-size: 14px; }
+  .opts label { display: inline-flex; gap: 6px; align-items: center; }
+  .opts input[type=number] { width: 56px; padding: 4px 6px; border: 1px solid var(--line); border-radius: 6px; }
+  .opts input.domains { min-width: 260px; flex: 1; padding: 6px 10px; font-size: 13px; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg label { padding: 6px 12px; cursor: pointer; }
+  .seg input { display: none; }
+  .seg label:has(input:checked) { background: var(--accent); color: #fff; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .stat .k { font-size: 12px; color: var(--muted); }
+  .stat .v { font-size: 18px; font-weight: 600; }
+  .error { background: var(--err-bg); color: var(--err); border: 1px solid #fecaca; border-radius: 8px; padding: 12px; margin-bottom: 16px; white-space: pre-wrap; }
+  .answer { border-left: 3px solid var(--accent); padding-left: 12px; }
+  .result { padding: 14px 0; border-top: 1px solid var(--line); }
+  .result:first-child { border-top: 0; padding-top: 0; }
+  .result h3 { margin: 0 0 4px; font-size: 16px; }
+  .result h3 a { color: var(--accent); text-decoration: none; }
+  .result .url { font-size: 12px; color: #15803d; word-break: break-all; }
+  .result .content { margin: 6px 0 0; color: #374151; font-size: 14px; }
+  .result .score { font-size: 12px; color: var(--muted); }
+  .section-title { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; }
+  .section-title h2 { font-size: 15px; margin: 0; }
+  pre { background: var(--code-bg); color: var(--code); padding: 12px; border-radius: 8px; overflow: auto; max-height: 520px; font-size: 12px; margin: 0; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Tavily 검색 품질 테스트</h1>
+  <p class="sub">국내 화장품 상품 정보 · 유사 제품 비교 콘텐츠 검색 정확도 검증용 로컬 도구</p>
+
+  <div id="keyWarn" class="error hidden">.env 파일에 TAVILY_API_KEY가 없습니다. .env.example을 복사해 키를 넣고 서버를 재시작하세요.</div>
+
+  <form class="card" id="searchForm">
+    <div class="row">
+      <input type="text" id="query" placeholder="예: 라운드랩 독도 토너 성분, 아누아 어성초 토너 유사 제품 비교" autocomplete="off" />
+      <button type="submit" id="searchBtn">Search</button>
+    </div>
+    <div class="row opts">
+      <div class="seg" role="radiogroup" aria-label="검색 방식">
+        <label><input type="radio" name="depth" value="basic" checked />Basic (1 크레딧)</label>
+        <label><input type="radio" name="depth" value="advanced" />Advanced (2 크레딧)</label>
+      </div>
+      <label>결과 수 <input type="number" id="maxResults" min="1" max="20" value="5" /></label>
+      <label><input type="checkbox" id="includeAnswer" /> AI 요약 답변 포함</label>
+      <label><input type="checkbox" id="koreaOnly" /> 한국 결과 우선</label>
+    </div>
+    <div class="row opts">
+      <input type="text" class="domains" id="includeDomains" placeholder="특정 도메인만 (선택, 쉼표 구분) 예: oliveyoung.co.kr, hwahae.co.kr" />
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="section-title">
+      <h2>크레딧 사용량</h2>
+      <button type="button" class="secondary" id="usageBtn">계정 사용량 조회</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="k">이번 검색</div><div class="v" id="lastCredits">–</div></div>
+      <div class="stat"><div class="k">이번 세션 누적</div><div class="v" id="sessionCredits">0</div></div>
+      <div class="stat"><div class="k">검색 횟수</div><div class="v" id="searchCount">0</div></div>
+      <div class="stat"><div class="k">응답 시간</div><div class="v" id="elapsed">–</div></div>
+    </div>
+    <p class="muted" id="accountUsage" style="margin:10px 0 0">계정 사용량은 버튼을 눌러 조회하세요 (조회 자체는 크레딧을 쓰지 않음).</p>
+  </div>
+
+  <div id="error" class="error hidden"></div>
+
+  <div id="answerCard" class="card hidden">
+    <div class="section-title"><h2>AI 요약 답변</h2></div>
+    <div class="answer" id="answer"></div>
+  </div>
+
+  <div id="resultsCard" class="card hidden">
+    <div class="section-title"><h2 id="resultsTitle">검색 결과</h2></div>
+    <div id="results"></div>
+  </div>
+
+  <div id="rawCard" class="card hidden">
+    <div class="section-title">
+      <h2>API 응답 원본 JSON</h2>
+      <div class="row">
+        <button type="button" class="secondary" id="copyRaw">복사</button>
+        <button type="button" class="secondary" id="toggleRaw">펼치기</button>
+      </div>
+    </div>
+    <pre id="raw" class="hidden"></pre>
+  </div>
+</main>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  let sessionCredits = 0, searchCount = 0, lastRaw = null;
+
+  fetch("/api/status").then(r => r.json()).then(s => { if (!s.hasKey) $("keyWarn").classList.remove("hidden"); }).catch(() => {});
+
+  function showError(msg) {
+    $("error").textContent = msg;
+    $("error").classList.toggle("hidden", !msg);
+  }
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+
+  function renderRaw(obj) {
+    lastRaw = obj;
+    $("raw").textContent = JSON.stringify(obj, null, 2);
+    $("rawCard").classList.remove("hidden");
+  }
+
+  function renderResults(raw) {
+    const list = Array.isArray(raw.results) ? raw.results : [];
+    const box = $("results");
+    box.replaceChildren();
+    $("resultsTitle").textContent = `검색 결과 (${list.length}건)`;
+    if (!list.length) box.append(el("p", "muted", "결과가 없습니다."));
+    list.forEach((r, i) => {
+      const item = el("div", "result");
+      const h = el("h3");
+      const a = el("a", null, `${i + 1}. ${r.title || "(제목 없음)"}`);
+      a.href = r.url; a.target = "_blank"; a.rel = "noopener noreferrer";
+      h.append(a);
+      item.append(h, el("div", "url", r.url || ""));
+      item.append(el("p", "content", r.content || "(본문 요약 없음)"));
+      if (typeof r.score === "number") item.append(el("div", "score", `관련도 점수: ${r.score.toFixed(3)}`));
+      box.append(item);
+    });
+    $("resultsCard").classList.remove("hidden");
+
+    if (raw.answer) {
+      $("answer").textContent = raw.answer;
+      $("answerCard").classList.remove("hidden");
+    } else {
+      $("answerCard").classList.add("hidden");
+    }
+  }
+
+  $("searchForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const query = $("query").value.trim();
+    if (!query) { showError("검색어를 입력하세요."); return; }
+
+    const depth = document.querySelector('input[name="depth"]:checked').value;
+    const btn = $("searchBtn");
+    btn.disabled = true; btn.textContent = "검색 중…";
+    showError("");
+
+    try {
+      const resp = await fetch("/api/search", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          query, search_depth: depth,
+          max_results: $("maxResults").value,
+          include_answer: $("includeAnswer").checked,
+          korea_only: $("koreaOnly").checked,
+          include_domains: $("includeDomains").value,
+        }),
+      });
+      const data = await resp.json().catch(() => ({ error: `서버 응답을 해석할 수 없습니다 (HTTP ${resp.status})` }));
+
+      if (!resp.ok || data.error) {
+        showError(data.error || `오류 (HTTP ${resp.status})`);
+        renderRaw({ request: data.request, error_response: data.raw ?? null });
+        $("resultsCard").classList.add("hidden");
+        $("answerCard").classList.add("hidden");
+        return;
+      }
+
+      const raw = data.raw;
+      // usage.credits가 있으면 실제 값, 없으면 방식별 기본 단가로 추정
+      const actual = raw.usage && typeof raw.usage.credits === "number";
+      const credits = actual ? raw.usage.credits : (depth === "advanced" ? 2 : 1);
+      sessionCredits += credits; searchCount += 1;
+      $("lastCredits").textContent = `${credits}${actual ? "" : " (추정)"}`;
+      $("sessionCredits").textContent = sessionCredits;
+      $("searchCount").textContent = searchCount;
+      $("elapsed").textContent = `${(data.elapsedMs / 1000).toFixed(2)}s`;
+
+      renderResults(raw);
+      renderRaw({ request: data.request, response: raw });
+    } catch (e) {
+      showError(`로컬 서버에 연결할 수 없습니다: ${e.message}`);
+    } finally {
+      btn.disabled = false; btn.textContent = "Search";
+    }
+  });
+
+  $("usageBtn").addEventListener("click", async () => {
+    const out = $("accountUsage");
+    out.textContent = "조회 중…";
+    try {
+      const resp = await fetch("/api/usage");
+      const data = await resp.json();
+      if (!resp.ok || data.error) { out.textContent = `조회 실패: ${data.error}`; return; }
+      const { key = {}, account = {} } = data.raw || {};
+      const parts = [];
+      if (key.usage != null) parts.push(`이 API 키 사용량: ${key.usage}${key.limit != null ? ` / ${key.limit}` : ""}`);
+      if (account.plan_usage != null) parts.push(`플랜(${account.current_plan || "-"}) 사용량: ${account.plan_usage} / ${account.plan_limit ?? "-"}`);
+      if (account.paygo_usage) parts.push(`PAYG 사용량: ${account.paygo_usage}`);
+      out.textContent = parts.length ? parts.join(" · ") : JSON.stringify(data.raw);
+    } catch (e) {
+      out.textContent = `조회 실패: ${e.message}`;
+    }
+  });
+
+  $("toggleRaw").addEventListener("click", () => {
+    const hidden = $("raw").classList.toggle("hidden");
+    $("toggleRaw").textContent = hidden ? "펼치기" : "접기";
+  });
+
+  $("copyRaw").addEventListener("click", async () => {
+    if (!lastRaw) return;
+    try { await navigator.clipboard.writeText(JSON.stringify(lastRaw, null, 2)); $("copyRaw").textContent = "복사됨"; }
+    catch { $("copyRaw").textContent = "복사 실패"; }
+    setTimeout(() => ($("copyRaw").textContent = "복사"), 1200);
+  });
+</script>
+</body>
+</html>
