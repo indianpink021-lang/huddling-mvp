@@ -6,9 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "seed:products": "node --env-file=.env.local scripts/seed-products.mjs",
-    "import:reviews": "node --env-file=.env.local scripts/import-reviews.mjs"
+    "lint": "eslint"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

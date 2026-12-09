@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "나와 피부가 비슷한 사람의 진짜 후기",
-  description: "나와 같은 피부 타입의 협찬 아닌 후기와 공통점만 모아 보여 줘요.",
+  title: "다이소 입소문템",
+  description: "여러 유튜브 영상에서 공통으로 말한 다이소 제품을 언급 영상 수와 함께 보여 줘요.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
