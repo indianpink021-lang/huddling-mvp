@@ -1,6 +1,6 @@
-// S1. 임시 첫 화면 (docs/06_slices.md)
+// S1·S2. 임시 첫 화면 (docs/06_slices.md)
 // 주소: /
-// 종류 4개의 이름과 "찾아 둔 영상 N개"만 글자로 보여 준다. S7에서 진짜 첫 화면으로 바꾼다.
+// 종류 4개의 이름과 "찾아 둔 영상 N개", "분석한 영상 N개 · 언급 M건"만 글자로 보여 준다. S7에서 진짜 첫 화면으로 바꾼다.
 // 상태: ① 영상이 있음("찾아 둔 영상 N개") ② 아직 없음("영상을 모으는 중이에요")
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -12,7 +12,9 @@ async function CategoryList() {
   // 공개 키로 읽는다: 종류(누구나 읽기)와 종류마다 영상 수(보기)
   const [categoriesResult, countsResult] = await Promise.all([
     supabase.from("categories").select("id, name").order("sort_order"),
-    supabase.from("category_video_counts").select("category_id, video_count"),
+    supabase
+      .from("category_video_counts")
+      .select("category_id, video_count, analyzed_count, mention_count"),
   ]);
 
   const error = categoriesResult.error ?? countsResult.error;
@@ -20,19 +22,25 @@ async function CategoryList() {
     return <p className="text-red-600">종류를 불러오지 못했어요: {error.message}</p>;
   }
 
-  const counts = new Map(
-    (countsResult.data ?? []).map((row) => [row.category_id, row.video_count]),
-  );
+  const counts = new Map((countsResult.data ?? []).map((row) => [row.category_id, row]));
 
   return (
     <ul className="divide-y divide-zinc-200 border-y border-zinc-200">
       {(categoriesResult.data ?? []).map((category) => {
-        const count = counts.get(category.id) ?? 0;
+        const row = counts.get(category.id);
+        const videoCount = row?.video_count ?? 0;
+        const analyzedCount = row?.analyzed_count ?? 0;
+        const mentionCount = row?.mention_count ?? 0;
         return (
-          <li key={category.id} className="flex justify-between py-3">
+          <li key={category.id} className="flex justify-between gap-4 py-3">
             <span className="font-medium">{category.name}</span>
-            <span className="text-sm text-zinc-500">
-              {count > 0 ? `찾아 둔 영상 ${count}개` : "영상을 모으는 중이에요"}
+            <span className="text-right text-sm text-zinc-500">
+              {videoCount > 0 ? `찾아 둔 영상 ${videoCount}개` : "영상을 모으는 중이에요"}
+              {analyzedCount > 0 && (
+                <span className="block">
+                  분석한 영상 {analyzedCount}개 · 언급 {mentionCount}건
+                </span>
+              )}
             </span>
           </li>
         );
