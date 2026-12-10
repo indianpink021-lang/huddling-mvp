@@ -1,4 +1,4 @@
-// S1. 정해진 검색어로 영상을 찾아 두는 스크립트 (docs/slices.md, decisions.md 2·6·13번)
+// S1. 정해진 검색어로 영상을 찾아 두는 스크립트 (docs/06_slices.md, 05_decisions.md 2·6·13번)
 //
 // 실행: web 폴더에서  npm run videos:search -- 수분크림
 //       (종류 이름 대신 주소 이름 moisture-cream 도 된다)

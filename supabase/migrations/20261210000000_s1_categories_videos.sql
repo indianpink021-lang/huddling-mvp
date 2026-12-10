@@ -1,4 +1,4 @@
--- S1. 정해진 검색어로 수분크림 영상 20개를 찾아 둔다 (docs/slices.md)
+-- S1. 정해진 검색어로 수분크림 영상 20개를 찾아 둔다 (docs/06_slices.md)
 -- 표 3개(categories, videos, category_videos)와 보기 1개(category_video_counts)를 만든다.
 -- 넣고 고치는 일은 비밀 키를 쓰는 스크립트(npm run videos:search)만 한다.
 
@@ -7,12 +7,12 @@ create table if not exists public.categories (
   id            bigint generated always as identity primary key,
   slug          text    not null unique,         -- 주소에 쓰는 이름 (예: moisture-cream)
   name          text    not null unique,         -- 화면에 보이는 이름 (예: 수분크림)
-  search_terms  text[]  not null,                -- 유튜브 검색어 2개 (decisions.md 2번)
+  search_terms  text[]  not null,                -- 유튜브 검색어 2개 (05_decisions.md 2번)
   is_open       boolean not null default false,  -- 구매자에게 열렸는지. 첫 측정을 통과하면 연다 (S6)
   sort_order    int     not null
 );
 
-comment on table public.categories is '첫 화면 종류 4개 (decisions.md 4번)';
+comment on table public.categories is '첫 화면 종류 4개 (05_decisions.md 4번)';
 
 insert into public.categories (slug, name, search_terms, sort_order) values
   ('moisture-cream',    '수분크림',          array['다이소 수분크림 추천',          '다이소 수분크림 후기'],          1),
@@ -29,14 +29,14 @@ create table if not exists public.videos (
   duration_seconds  int         not null,
   published_at      timestamptz not null,
   thumbnail_url     text,
-  sponsored         boolean     not null default false,  -- 협찬 표시가 있는지 (decisions.md 6번)
+  sponsored         boolean     not null default false,  -- 협찬 표시가 있는지 (05_decisions.md 6번)
   sponsored_reason  text,                                -- 어느 표시인지 (예: 유료 광고 표시, 낱말: 협찬)
-  last_checked_at   timestamptz not null default now(),  -- 유튜브에서 마지막으로 정보를 받은 때 (decisions.md 13번)
+  last_checked_at   timestamptz not null default now(),  -- 유튜브에서 마지막으로 정보를 받은 때 (05_decisions.md 13번)
   removed_at        timestamptz,                         -- 지워졌거나 비공개가 된 것을 안 때 (S13)
   created_at        timestamptz not null default now()
 );
 
-comment on table public.videos is '유튜브에서 찾은 영상 정보. 30일 안에 새로 받아야 한다 (decisions.md 13번)';
+comment on table public.videos is '유튜브에서 찾은 영상 정보. 30일 안에 새로 받아야 한다 (05_decisions.md 13번)';
 
 -- 3) 어느 종류 검색에서 찾은 영상인지 ---------------------------------------
 create table if not exists public.category_videos (
