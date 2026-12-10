@@ -9,7 +9,8 @@
     "lint": "eslint",
     "videos:search": "node --env-file=.env.local scripts/search-videos.mjs",
     "videos:analyze": "node --env-file=.env.local scripts/analyze-videos.mjs",
-    "mentions:verify": "node --env-file=.env.local scripts/verify-mentions.mjs"
+    "mentions:verify": "node --env-file=.env.local scripts/verify-mentions.mjs",
+    "products:group": "node --env-file=.env.local scripts/group-products.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
