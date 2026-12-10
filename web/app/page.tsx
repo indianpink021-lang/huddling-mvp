@@ -1,6 +1,6 @@
-// S1·S2. 임시 첫 화면 (docs/06_slices.md)
+// S1~S3. 임시 첫 화면 (docs/06_slices.md)
 // 주소: /
-// 종류 4개의 이름과 "찾아 둔 영상 N개", "분석한 영상 N개 · 언급 M건"만 글자로 보여 준다. S7에서 진짜 첫 화면으로 바꾼다.
+// 종류 4개의 이름과 "찾아 둔 영상 N개", "분석한 영상 N개 · 언급 M건 · 확인됨 K건"만 글자로 보여 준다. S7에서 진짜 첫 화면으로 바꾼다.
 // 상태: ① 영상이 있음("찾아 둔 영상 N개") ② 아직 없음("영상을 모으는 중이에요")
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +14,7 @@ async function CategoryList() {
     supabase.from("categories").select("id, name").order("sort_order"),
     supabase
       .from("category_video_counts")
-      .select("category_id, video_count, analyzed_count, mention_count"),
+      .select("category_id, video_count, analyzed_count, mention_count, verified_count"),
   ]);
 
   const error = categoriesResult.error ?? countsResult.error;
@@ -31,6 +31,7 @@ async function CategoryList() {
         const videoCount = row?.video_count ?? 0;
         const analyzedCount = row?.analyzed_count ?? 0;
         const mentionCount = row?.mention_count ?? 0;
+        const verifiedCount = row?.verified_count ?? 0;
         return (
           <li key={category.id} className="flex justify-between gap-4 py-3">
             <span className="font-medium">{category.name}</span>
@@ -38,7 +39,8 @@ async function CategoryList() {
               {videoCount > 0 ? `찾아 둔 영상 ${videoCount}개` : "영상을 모으는 중이에요"}
               {analyzedCount > 0 && (
                 <span className="block">
-                  분석한 영상 {analyzedCount}개 · 언급 {mentionCount}건
+                  분석한 영상 {analyzedCount}개 · 언급 {mentionCount}건 · 확인됨{" "}
+                  {verifiedCount}건
                 </span>
               )}
             </span>
