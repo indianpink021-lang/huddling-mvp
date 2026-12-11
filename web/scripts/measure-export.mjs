@@ -10,7 +10,8 @@
 //   따질 필요가 없는 칸(빠진 언급의 묶기·시각, 3분 이하 영상의 시각)에는 '-'를 미리 넣는다.
 // - 표 파일에는 영상 링크와 제품 이름만 있고 개인 정보는 없다. DB에는 넣지 않는다.
 // - 이미 표 파일이 있으면 K가 적어 둔 O/X를 번호대로 옮겨 담는다(지우지 않으려고).
-//   다만 장면 시각이 바뀐 줄(mentions:times 로 다시 물은 줄)은 '시각 맞음'을 비워 다시 보게 한다.
+//   다만 다시 물어서 바뀐 칸은 표시를 비워 다시 보게 한다.
+//   (장면 시각이 바뀌면 '시각 맞음', AI가 정한 이름이 바뀌면 '이름 맞음', 묶인 대표 이름이 바뀌면 '묶기 맞음')
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import {
@@ -44,11 +45,13 @@ if (!force) {
   if (text !== null) {
     const [header, ...body] = parseCsv(text.replace(/^\uFEFF/, ""));
     const at = (name) => header.findIndex((h) => h.trim() === name);
-    const col = { id: at(COLUMNS.id), time: at(COLUMNS.time), nameOk: at(COLUMNS.nameOk), groupOk: at(COLUMNS.groupOk), timeOk: at(COLUMNS.timeOk) };
+    const col = { id: at(COLUMNS.id), time: at(COLUMNS.time), aiName: at(COLUMNS.aiName), groupName: at(COLUMNS.groupName), nameOk: at(COLUMNS.nameOk), groupOk: at(COLUMNS.groupOk), timeOk: at(COLUMNS.timeOk) };
     if (Object.values(col).includes(-1)) fail("이미 있는 표의 칸 이름이 달라서 표시를 옮길 수 없어요. 칸 이름을 되돌리거나 --force 로 새로 뽑아 주세요.");
     for (const row of body) {
       previous.set(row[col.id].trim(), {
         time: row[col.time]?.trim() ?? "",
+        aiName: row[col.aiName]?.trim() ?? "",
+        groupName: row[col.groupName]?.trim() ?? "",
         nameOk: row[col.nameOk]?.trim() ?? "",
         groupOk: row[col.groupOk]?.trim() ?? "",
         timeOk: row[col.timeOk]?.trim() ?? "",
@@ -77,6 +80,8 @@ const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 
 let carried = 0;
 let timeReset = 0;
+let nameReset = 0;
+let groupReset = 0;
 const header = Object.values(COLUMNS);
 const lines = [header.map(csvCell).join(",")];
 for (const m of mentions) {
@@ -103,8 +108,14 @@ for (const m of mentions) {
   const old = previous.get(String(m.id));
   if (old) {
     carried++;
-    if (row.nameOk === "") row.nameOk = old.nameOk === NOT_APPLICABLE ? "" : old.nameOk;
-    if (row.groupOk === "") row.groupOk = old.groupOk === NOT_APPLICABLE ? "" : old.groupOk;
+    if (row.nameOk === "") {
+      if (old.aiName === row.aiName) row.nameOk = old.nameOk === NOT_APPLICABLE ? "" : old.nameOk;
+      else if (old.nameOk !== "") nameReset++;
+    }
+    if (row.groupOk === "") {
+      if (old.groupName === row.groupName) row.groupOk = old.groupOk === NOT_APPLICABLE ? "" : old.groupOk;
+      else if (old.groupOk !== "") groupReset++;
+    }
     if (row.timeOk === "") {
       if (old.time === time) row.timeOk = old.timeOk === NOT_APPLICABLE ? "" : old.timeOk;
       else if (old.timeOk !== "") timeReset++;
@@ -123,7 +134,8 @@ console.log(`[${category.name}] 언급 ${mentions.length}건을 뽑았어요: ${
 console.log(`- 두 번째 확인 통과 ${verifiedCount}건, 빠짐 ${mentions.length - verifiedCount}건`);
 console.log(`- 시각을 잴 언급(3분 넘는 영상, 통과한 것) ${longCount}건`);
 if (previous.size > 0) {
-  console.log(`- 이미 있던 표에서 ${carried}줄의 표시를 옮겨 담았어요. 시각이 바뀌어 '시각 맞음'을 비운 줄 ${timeReset}개`);
+  console.log(`- 이미 있던 표에서 ${carried}줄의 표시를 옮겨 담았어요.`);
+  console.log(`  바뀌어서 비운 칸: 이름 맞음 ${nameReset}개 · 묶기 맞음 ${groupReset}개 · 시각 맞음 ${timeReset}개`);
 }
 console.log("\n빈칸에 O(맞음) 또는 X(틀림)를 적고 저장한 뒤 npm run measure:score 를 돌려 주세요.");
 console.log("- 이름 맞음: 영상에서 실제로 말한 다이소 제품인가");
