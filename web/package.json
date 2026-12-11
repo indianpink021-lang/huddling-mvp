@@ -10,7 +10,8 @@
     "videos:search": "node --env-file=.env.local scripts/search-videos.mjs",
     "videos:analyze": "node --env-file=.env.local scripts/analyze-videos.mjs",
     "mentions:verify": "node --env-file=.env.local scripts/verify-mentions.mjs",
-    "products:group": "node --env-file=.env.local scripts/group-products.mjs"
+    "products:group": "node --env-file=.env.local scripts/group-products.mjs",
+    "products:points": "node --env-file=.env.local scripts/summarize-points.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
