@@ -1,0 +1,150 @@
+// S9. 제품 화면: 영상들이 말한 좋은 점·아쉬운 점과 영상 목록을 본다 (docs/06_slices.md, 05_decisions.md 7·8번)
+// 주소: /p/[id]  (예: /p/4)
+// 상태: ① 문장이 있음 ② 같은 말을 한 영상이 2개 이상인 문장이 없음(영상 목록은 보임) ③ 없거나 숨긴 제품
+import Image from "next/image";
+import Link from "next/link";
+import { cookies } from "next/headers";
+import { after } from "next/server";
+import { Suspense } from "react";
+import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+
+type Kind = "good" | "bad";
+const KIND_TITLE: Record<Kind, string> = {
+  good: "영상에서 좋다고 한 점",
+  bad: "영상에서 아쉽다고 한 점",
+};
+
+const formatDate = (iso: string) =>
+  new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
+
+// 행동 기록 "제품 화면을 열었다"를 화면을 보낸 뒤에 저장한다(화면이 늦어지지 않게).
+function logProductOpen(anonId: string | null, productId: number, categoryId: number) {
+  if (!anonId) return;
+  after(async () => {
+    const { error } = await createAdminClient()
+      .from("events")
+      .insert({ anon_id: anonId, kind: "product_open", product_id: productId, category_id: categoryId });
+    if (error) console.error("행동 기록을 저장하지 못했어요:", error.message);
+  });
+}
+
+function NotFound() {
+  return <p className="text-zinc-500">찾을 수 없는 제품이에요.</p>;
+}
+
+// 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
+async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!/^\d+$/.test(id)) return <NotFound />;
+  const productId = Number(id);
+
+  // 공개 키로 읽는다: 공개용 보기 2개와 문장 표만 (AI 원래 답은 읽지 못한다)
+  const supabase = await createClient();
+  const [detailResult, pointsResult, videosResult] = await Promise.all([
+    supabase
+      .from("public_product_detail")
+      .select("product_id, category_id, display_name, video_count")
+      .eq("product_id", productId)
+      .maybeSingle(),
+    supabase
+      .from("product_points")
+      .select("id, kind, sentence, position, product_point_videos(count)")
+      .eq("product_id", productId)
+      .order("position"),
+    supabase
+      .from("public_product_videos")
+      .select("video_id, title, channel_title, thumbnail_url, published_at")
+      .eq("product_id", productId)
+      .order("published_at", { ascending: false }),
+  ]);
+
+  const error = detailResult.error ?? pointsResult.error ?? videosResult.error;
+  if (error) return <p className="text-red-600">제품을 불러오지 못했어요: {error.message}</p>;
+
+  const product = detailResult.data;
+  // ③ 없거나 숨긴 제품 (닫힌 종류이거나 영상 2개 미만이어도 여기에 온다)
+  if (!product) return <NotFound />;
+
+  logProductOpen(readAnonId((await cookies()).get(ANON_COOKIE)?.value), product.product_id, product.category_id);
+
+  // 문장마다 그 말을 한 영상 수. 2개 이상인 문장만 보여 준다(05_decisions.md 7번).
+  const points = (pointsResult.data ?? [])
+    .map((p) => ({ ...p, videoCount: p.product_point_videos[0]?.count ?? 0 }))
+    .filter((p) => p.videoCount >= 2);
+  const videos = videosResult.data ?? [];
+
+  return (
+    <>
+      <h1 className="text-xl font-bold">{product.display_name}</h1>
+      <p className="mt-1">영상 {product.video_count}개에서 언급</p>
+      <p className="mb-6 text-xs text-zinc-500">
+        영상 내용을 분석해 우리가 센 숫자예요. 유튜브가 제공한 숫자가 아니에요.
+      </p>
+
+      {points.length === 0 ? (
+        // ② 문장이 없음
+        <p className="mb-6 text-zinc-500">영상들이 공통으로 말한 점은 아직 없어요.</p>
+      ) : (
+        // ① 문장이 있음
+        (["good", "bad"] as const).map((kind) => {
+          const list = points.filter((p) => p.kind === kind);
+          if (list.length === 0) return null;
+          return (
+            <section key={kind} className="mb-6">
+              <h2 className="mb-2 font-semibold">{KIND_TITLE[kind]}</h2>
+              <ul className="list-disc space-y-1 pl-5">
+                {list.map((p) => (
+                  <li key={p.id}>
+                    {p.sentence} <span className="text-sm text-zinc-500">(영상 {p.videoCount}개)</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          );
+        })
+      )}
+
+      <section>
+        <h2 className="mb-2 font-semibold">이 제품을 언급한 영상 {videos.length}개</h2>
+        <ul className="divide-y divide-zinc-200 border-y border-zinc-200">
+          {videos.map((v) => (
+            <li key={v.video_id} className="flex gap-3 py-3">
+              {v.thumbnail_url && (
+                // 유튜브가 준 썸네일 주소를 그대로 쓴다(05_decisions.md 8번). 우리 서버에서 가공·저장하지 않는다.
+                <Image
+                  src={v.thumbnail_url}
+                  alt=""
+                  width={120}
+                  height={68}
+                  unoptimized
+                  className="h-[68px] w-[120px] shrink-0 rounded object-cover"
+                />
+              )}
+              <div className="min-w-0">
+                <p className="font-medium">{v.title}</p>
+                <p className="text-sm text-zinc-500">
+                  {v.channel_title} · {formatDate(v.published_at)}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
+    </>
+  );
+}
+
+export default function ProductPage({ params }: PageProps<"/p/[id]">) {
+  return (
+    <main className="mx-auto w-full max-w-xl p-6">
+      <Link href="/" className="mb-4 inline-block text-sm text-zinc-500 hover:underline">
+        ← 종류 고르기
+      </Link>
+      <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
+        <ProductDetail params={params} />
+      </Suspense>
+    </main>
+  );
+}
