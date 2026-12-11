@@ -1,61 +1,47 @@
-// S1~S4. 임시 첫 화면 (docs/06_slices.md)
+// S7. 첫 화면: 찾는 제품 종류를 그리드에서 고른다 (docs/06_slices.md, 05_decisions.md 4·8번)
 // 주소: /
-// 종류 4개의 이름과 "찾아 둔 영상 N개", "분석한 영상 N개 · 언급 M건 · 확인됨 K건", "묶인 제품 P개 · 그중 영상 2개 이상 Q개"만 글자로 보여 준다. S7에서 진짜 첫 화면으로 바꾼다.
-// 상태: ① 영상이 있음("찾아 둔 영상 N개") ② 아직 없음("영상을 모으는 중이에요")
+// 종류 4개를 글자만으로 그리드(칸)에 보여 준다. 사진은 쓰지 않는다(05_decisions.md 8번).
+// 상태: ① 열린 종류 — 누르면 /c/[slug]로 간다 ② 닫힌 종류 — "준비 중", 누를 수 없다
+import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 
 // 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
-async function CategoryList() {
+async function CategoryGrid() {
   const supabase = await createClient();
 
-  // 공개 키로 읽는다: 종류(누구나 읽기)와 종류마다 영상 수(보기)
-  const [categoriesResult, countsResult] = await Promise.all([
-    supabase.from("categories").select("id, name").order("sort_order"),
-    supabase
-      .from("category_video_counts")
-      .select(
-        "category_id, video_count, analyzed_count, mention_count, verified_count, product_count, multi_video_product_count",
-      ),
-  ]);
+  // 공개 키로 읽는다: 종류는 누구나 읽을 수 있다(S1의 규칙). 닫힌 종류도 "준비 중"으로 보여야 한다.
+  const { data, error } = await supabase
+    .from("categories")
+    .select("id, slug, name, is_open")
+    .order("sort_order");
 
-  const error = categoriesResult.error ?? countsResult.error;
   if (error) {
     return <p className="text-red-600">종류를 불러오지 못했어요: {error.message}</p>;
   }
 
-  const counts = new Map((countsResult.data ?? []).map((row) => [row.category_id, row]));
-
   return (
-    <ul className="divide-y divide-zinc-200 border-y border-zinc-200">
-      {(categoriesResult.data ?? []).map((category) => {
-        const row = counts.get(category.id);
-        const videoCount = row?.video_count ?? 0;
-        const analyzedCount = row?.analyzed_count ?? 0;
-        const mentionCount = row?.mention_count ?? 0;
-        const verifiedCount = row?.verified_count ?? 0;
-        const productCount = row?.product_count ?? 0;
-        const multiVideoCount = row?.multi_video_product_count ?? 0;
-        return (
-          <li key={category.id} className="flex justify-between gap-4 py-3">
-            <span className="font-medium">{category.name}</span>
-            <span className="text-right text-sm text-zinc-500">
-              {videoCount > 0 ? `찾아 둔 영상 ${videoCount}개` : "영상을 모으는 중이에요"}
-              {analyzedCount > 0 && (
-                <span className="block">
-                  분석한 영상 {analyzedCount}개 · 언급 {mentionCount}건 · 확인됨{" "}
-                  {verifiedCount}건
-                </span>
-              )}
-              {productCount > 0 && (
-                <span className="block">
-                  묶인 제품 {productCount}개 · 그중 영상 2개 이상 {multiVideoCount}개
-                </span>
-              )}
-            </span>
-          </li>
-        );
-      })}
+    <ul className="grid grid-cols-2 gap-3">
+      {(data ?? []).map((category) => (
+        <li key={category.id}>
+          {category.is_open ? (
+            <Link
+              href={`/c/${category.slug}`}
+              className="flex h-24 items-center justify-center rounded-lg border border-zinc-300 p-3 text-center font-medium hover:bg-zinc-100"
+            >
+              {category.name}
+            </Link>
+          ) : (
+            <div
+              aria-disabled="true"
+              className="flex h-24 flex-col items-center justify-center rounded-lg border border-zinc-200 bg-zinc-50 p-3 text-center text-zinc-400"
+            >
+              <span className="font-medium">{category.name}</span>
+              <span className="text-sm">준비 중</span>
+            </div>
+          )}
+        </li>
+      ))}
     </ul>
   );
 }
@@ -63,9 +49,10 @@ async function CategoryList() {
 export default function Home() {
   return (
     <main className="mx-auto w-full max-w-xl p-6">
-      <h1 className="mb-4 text-xl font-bold">다이소 입소문템</h1>
+      <h1 className="mb-1 text-xl font-bold">다이소 입소문템</h1>
+      <p className="mb-4 text-sm text-zinc-500">찾는 제품 종류를 골라 주세요.</p>
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
-        <CategoryList />
+        <CategoryGrid />
       </Suspense>
     </main>
   );
