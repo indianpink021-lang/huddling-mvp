@@ -1,4 +1,5 @@
 // S9. 제품 화면: 영상들이 말한 좋은 점·아쉬운 점과 영상 목록을 본다 (docs/06_slices.md, 05_decisions.md 7·8번)
+// S10. 영상마다 "영상 보기" 또는 "○분 ○초 장면 보기" 링크를 단다 (05_decisions.md 3번)
 // 주소: /p/[id]  (예: /p/4)
 // 상태: ① 문장이 있음 ② 같은 말을 한 영상이 2개 이상인 문장이 없음(영상 목록은 보임) ③ 없거나 숨긴 제품
 import Image from "next/image";
@@ -15,6 +16,10 @@ const KIND_TITLE: Record<Kind, string> = {
   good: "영상에서 좋다고 한 점",
   bad: "영상에서 아쉽다고 한 점",
 };
+
+// 3분 넘는 영상은 장면 시각이 있다(보기에서 3분 이하는 항상 비어 있다)
+const sceneLabel = (seconds: number | null) =>
+  seconds === null ? "영상 보기" : `${Math.floor(seconds / 60)}분 ${seconds % 60}초 장면 보기`;
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
@@ -55,7 +60,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       .order("position"),
     supabase
       .from("public_product_videos")
-      .select("video_id, title, channel_title, thumbnail_url, published_at")
+      .select("video_id, title, channel_title, thumbnail_url, published_at, start_seconds")
       .eq("product_id", productId)
       .order("published_at", { ascending: false }),
   ]);
@@ -127,6 +132,16 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
                 <p className="text-sm text-zinc-500">
                   {v.channel_title} · {formatDate(v.published_at)}
                 </p>
+                {/* 우리 서버(/go/video)에 기록을 남긴 뒤 유튜브로 간다. 새 창으로 연다.
+                    <Link>는 미리 받아 오기 때문에 누르지 않아도 기록이 생길 수 있어 보통 링크를 쓴다. */}
+                <a
+                  href={`/go/video?p=${product.product_id}&v=${encodeURIComponent(v.video_id)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-1 inline-block text-sm text-blue-600 hover:underline"
+                >
+                  {sceneLabel(v.start_seconds)} ↗
+                </a>
               </div>
             </li>
           ))}
