@@ -14,7 +14,8 @@
     "products:points": "node --env-file=.env.local scripts/summarize-points.mjs",
     "measure:export": "node --env-file=.env.local scripts/measure-export.mjs",
     "measure:score": "node --env-file=.env.local scripts/measure-score.mjs",
-    "category:open": "node --env-file=.env.local scripts/category-open.mjs"
+    "category:open": "node --env-file=.env.local scripts/category-open.mjs",
+    "mentions:times": "node --env-file=.env.local scripts/fix-times.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
