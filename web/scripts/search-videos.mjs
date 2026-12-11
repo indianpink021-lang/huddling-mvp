@@ -7,7 +7,8 @@
 // 1. 종류의 검색어 2개로 유튜브를 검색한다. 올라온 지 1년 안의 영상만 찾는다.
 // 2. 두 검색 결과를 번갈아 합치고, 겹치는 영상은 하나로 친다.
 // 3. 영상 정보(길이, 공개 여부, 유료 광고 표시, 설명)를 받아 공개 영상만 남긴다.
-// 4. 종류마다 영상이 20개가 될 때까지만 새로 더한다. 이미 20개면 더하지 않는다.
+// 4. 종류마다 살아 있는 영상(지워지지 않았고 올라온 지 1년 안)이 20개가 될 때까지만 새로 더한다.
+//    지워졌거나 1년이 지난 영상만큼 빈자리가 생기면 새 영상으로 채운다 (S13에서 바꿈).
 // 5. 협찬 표시를 적는다. 판정은 유튜브 '유료 광고 포함' 표시로만 한다.
 //    제목·설명의 정해진 낱말은 '후보'로만 적는다("광고 아님" 같은 문장에도 걸리기 때문. S2에서 AI가 판단).
 // 6. 이미 찾아 둔 영상은 정보를 새로 받아 고친다(30일 안에 새로 받기).
@@ -16,10 +17,10 @@
 // 비밀 키와 유튜브 API 키는 .env.local 에서만 읽는다. 코드에 적지 않는다.
 
 import { createClient } from "@supabase/supabase-js";
+import { toVideoRow } from "./youtube-lib.mjs";
 
 const MAX_VIDEOS_PER_CATEGORY = 20;
 const SEARCH_RESULTS_PER_TERM = 50; // 검색 한 번에 받는 최대 수. 몇 개를 받든 검색 한 번은 100단위다.
-const SPONSOR_WORDS = ["협찬", "광고", "유료 광고", "제품 제공", "지원받아", "#ad"];
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -53,25 +54,6 @@ async function youtube(path, params, cost) {
     throw new Error(`유튜브 API 오류 (${res.status}): ${body.error?.message ?? "알 수 없음"}`);
   }
   return body;
-}
-
-// "PT1H2M3S" 같은 길이 표기를 초로 바꾼다.
-function durationToSeconds(iso) {
-  const m = /^P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/.exec(iso ?? "");
-  if (!m) return 0;
-  const [, d, h, min, s] = m.map((x) => Number(x ?? 0));
-  return d * 86400 + h * 3600 + min * 60 + s;
-}
-
-// 유튜브 '유료 광고 포함' 표시가 있는지 (협찬 판정)
-function hasPaidFlag(video) {
-  return video.paidProductPlacementDetails?.hasPaidProductPlacement === true;
-}
-
-// 제목·설명에서 협찬 낱말을 찾는다 (판정 아님, 후보)
-function sponsorWordHits(video) {
-  const text = `${video.snippet.title}\n${video.snippet.description ?? ""}`.toLowerCase();
-  return SPONSOR_WORDS.filter((w) => text.includes(w.toLowerCase()));
 }
 
 // 1) 종류 찾기
@@ -129,7 +111,7 @@ for (let i = 0; i < longest; i++) {
 // 3) 이미 이 종류로 찾아 둔 영상
 const { data: linked, error: linkedError } = await supabase
   .from("category_videos")
-  .select("video_id")
+  .select("video_id, videos(removed_at, published_at, sponsored_reason)")
   .eq("category_id", category.id);
 
 if (linkedError) {
@@ -137,6 +119,7 @@ if (linkedError) {
   process.exit(1);
 }
 const linkedIds = new Set(linked.map((row) => row.video_id));
+const storedById = new Map(linked.map((row) => [row.video_id, row.videos]));
 
 // 4) 영상 정보 받기: 이미 찾아 둔 영상(새로 받기) + 새 후보
 const idsToFetch = [...new Set([...linkedIds, ...candidateIds])];
@@ -164,26 +147,17 @@ function isUsable(video) {
   );
 }
 
-function toRow(video) {
-  const paid = hasPaidFlag(video);
-  const words = sponsorWordHits(video);
-  const thumbs = video.snippet.thumbnails ?? {};
-  return {
-    id: video.id,
-    title: video.snippet.title,
-    channel_title: video.snippet.channelTitle,
-    duration_seconds: durationToSeconds(video.contentDetails?.duration),
-    published_at: video.snippet.publishedAt,
-    thumbnail_url: (thumbs.medium ?? thumbs.high ?? thumbs.default)?.url ?? null,
-    sponsored: paid,
-    sponsored_reason: paid ? "유료 광고 표시" : null,
-    sponsor_word_hits: words.length > 0 ? words : null,
-    last_checked_at: new Date().toISOString(),
-  };
-}
+const toRow = (video) => toVideoRow(video, storedById.get(video.id));
 
-// 5) 새로 더할 영상 고르기 (종류마다 20개까지)
-const room = Math.max(0, MAX_VIDEOS_PER_CATEGORY - linkedIds.size);
+// 5) 새로 더할 영상 고르기 (종류마다 살아 있는 영상 20개까지)
+// 살아 있는 영상: 지워지지 않았고(이번에 사라진 것도 빼고) 올라온 지 1년 안. S8·S9 보기와 같은 기준
+const liveCount = linked.filter(
+  (row) =>
+    !row.videos?.removed_at &&
+    details.get(row.video_id)?.status?.privacyStatus === "public" &&
+    new Date(row.videos?.published_at) >= oneYearAgo,
+).length;
+const room = Math.max(0, MAX_VIDEOS_PER_CATEGORY - liveCount);
 const newIds = candidateIds
   .filter((id) => !linkedIds.has(id) && isUsable(details.get(id)))
   .slice(0, room);
@@ -191,7 +165,10 @@ const newIds = candidateIds
 // 6) 저장: 이미 찾아 둔 영상(새로 받은 정보) + 새 영상
 const now = new Date().toISOString();
 const refreshRows = [...linkedIds].filter((id) => details.has(id)).map((id) => toRow(details.get(id)));
-const goneIds = [...linkedIds].filter((id) => !details.has(id) || details.get(id).status?.privacyStatus !== "public");
+// 이번에 새로 사라진 영상 (이미 표시해 둔 영상은 다시 세지 않는다)
+const goneIds = [...linkedIds].filter(
+  (id) => !storedById.get(id)?.removed_at && (!details.has(id) || details.get(id).status?.privacyStatus !== "public"),
+);
 const newRows = newIds.map((id) => toRow(details.get(id)));
 
 const rows = [...refreshRows, ...newRows];
@@ -229,13 +206,13 @@ if (newIds.length > 0) {
 }
 
 // 7) 결과 출력
-const total = linkedIds.size + newIds.length;
+const total = liveCount + newIds.length;
 const allRows = [...refreshRows, ...newRows];
 const sponsoredRows = allRows.filter((r) => r.sponsored);
 const wordRows = allRows.filter((r) => !r.sponsored && r.sponsor_word_hits);
 console.log("");
 console.log(`새로 더한 영상 ${newIds.length}개 · 정보를 새로 받은 영상 ${refreshRows.length}개 · 사라진 영상 ${goneIds.length}개`);
-console.log(`이 종류에 찾아 둔 영상: ${total}개 (최대 ${MAX_VIDEOS_PER_CATEGORY}개)`);
+console.log(`이 종류의 살아 있는 영상: ${total}개 (최대 ${MAX_VIDEOS_PER_CATEGORY}개, 지워졌거나 1년 지난 영상은 세지 않음)`);
 console.log(`유료 광고 표시가 있는 영상(협찬): ${sponsoredRows.length}개`);
 for (const r of sponsoredRows) console.log(`  - ${r.title}`);
 console.log(`협찬 낱말만 있는 영상(후보, S2에서 AI가 판단): ${wordRows.length}개`);

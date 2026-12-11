@@ -16,7 +16,8 @@
     "measure:score": "node --env-file=.env.local scripts/measure-score.mjs",
     "category:open": "node --env-file=.env.local scripts/category-open.mjs",
     "mentions:times": "node --env-file=.env.local scripts/fix-times.mjs",
-    "mentions:names": "node --env-file=.env.local scripts/fix-names.mjs"
+    "mentions:names": "node --env-file=.env.local scripts/fix-names.mjs",
+    "weekly": "node --env-file=.env.local scripts/weekly.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

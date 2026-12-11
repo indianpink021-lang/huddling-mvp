@@ -2,6 +2,7 @@
 // (docs/06_slices.md, 05_decisions.md 7번, PRD 지킬 것 4번)
 //
 // 실행: web 폴더에서  npm run products:points -- 수분크림
+//       바뀐 제품만:  npm run products:points -- 수분크림 --changed   (S13 주간 수집이 쓴다)
 //       (종류 이름 대신 주소 이름 moisture-cream 도 된다)
 //
 // 하는 일
@@ -13,7 +14,9 @@
 //    그 제품을 언급했고 실제로 그 종류(좋다/아쉽다)의 말을 한 영상만 센다.
 //    2개 이상인 문장만, 좋은 점·아쉬운 점 각 3개까지 남긴다.
 // 5. "영상에서 '~'라고 말해요" 꼴이 아니거나, 효능을 단정하는 낱말이 든 문장은 자동으로 뺀다.
-// 6. 이 종류의 문장을 새로 만들어 바꾸고, 결과를 표 파일(web/out/points-{종류}.csv)로 뽑는다.
+// 6. 정리할 때 쓴 유효한 영상 목록을 products.points_video_ids 에 적는다.
+//    --changed 를 붙이면 지금 유효한 영상 목록이 그것과 다른 제품만 다시 정리한다(새 영상·지워진 영상·1년 지난 영상).
+// 7. 이 종류의 문장을 새로 만들어 바꾸고, 결과를 표 파일(web/out/points-{종류}.csv)로 뽑는다.
 //
 // 비밀 키와 Gemini API 키는 .env.local 에서만 읽는다. 코드에 적지 않는다.
 
@@ -124,8 +127,32 @@ const { data: mentions, error: mentionsError } = await supabase
   .gte("videos.published_at", oneYearAgo);
 if (mentionsError) fail("언급을 읽지 못했어요:", mentionsError);
 
+// --changed: 유효한 영상 목록이 지난 정리 때와 다른 제품만 고른다 (S13)
+const onlyChanged = process.argv.slice(3).includes("--changed");
+const currentIdsOf = (productId) =>
+  [...new Set(mentions.filter((m) => m.product_id === productId).map((m) => m.video_id))].sort();
+let targets = products;
+if (onlyChanged) {
+  const { data: stored, error: storedError } = await supabase
+    .from("products")
+    .select("id, points_video_ids")
+    .in(
+      "id",
+      products.map((p) => p.product_id),
+    );
+  if (storedError) fail("지난 정리 때의 영상 목록을 읽지 못했어요:", storedError);
+  const storedOf = new Map(stored.map((p) => [p.id, (p.points_video_ids ?? []).join(",")]));
+  targets = products.filter((p) => storedOf.get(p.product_id) !== currentIdsOf(p.product_id).join(","));
+  console.log(`영상 목록이 바뀐 제품 ${targets.length}개`);
+  for (const p of targets) console.log(`  - ${p.display_name}`);
+  if (targets.length === 0) {
+    console.log("다시 정리할 제품이 없어요.");
+    process.exit(0);
+  }
+}
+
 // 제품마다 영상 번호(1, 2, 3 …)를 붙여 AI에게 준다. 유튜브 번호 대신 짧은 번호를 써서 잘못 옮길 일을 줄인다.
-const productInfos = products.map((p, productIndex) => {
+const productInfos = targets.map((p, productIndex) => {
   const videoIds = [];
   const said = new Map(); // 영상 번호 → { good: [], bad: [] }
   for (const m of mentions.filter((x) => x.product_id === p.product_id)) {
@@ -317,6 +344,13 @@ for (const info of productInfos) {
       .insert(point.videoIds.map((videoId) => ({ point_id: data.id, video_id: videoId })));
     if (videosError) fail("문장의 영상 목록을 저장하지 못했어요:", videosError);
   }
+
+  // 이번 정리에 쓴 유효한 영상 목록을 적어 둔다 (S13: 다음 주에 바뀌었는지 비교)
+  const { error: idsError } = await supabase
+    .from("products")
+    .update({ points_video_ids: currentIdsOf(info.product_id) })
+    .eq("id", info.product_id);
+  if (idsError) fail("정리에 쓴 영상 목록을 적지 못했어요:", idsError);
 }
 
 // 7) 표 파일로 뽑기 (DB에 저장된 것을 다시 읽어서 적는다)
