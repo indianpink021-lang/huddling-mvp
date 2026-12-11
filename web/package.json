@@ -17,7 +17,9 @@
     "category:open": "node --env-file=.env.local scripts/category-open.mjs",
     "mentions:times": "node --env-file=.env.local scripts/fix-times.mjs",
     "mentions:names": "node --env-file=.env.local scripts/fix-names.mjs",
-    "weekly": "node --env-file=.env.local scripts/weekly.mjs"
+    "weekly": "node --env-file=.env.local scripts/weekly.mjs",
+    "weekly:schedule": "node scripts/weekly-schedule.mjs",
+    "weekly:unschedule": "node scripts/weekly-schedule.mjs uninstall"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
