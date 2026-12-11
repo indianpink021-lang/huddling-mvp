@@ -11,7 +11,10 @@
     "videos:analyze": "node --env-file=.env.local scripts/analyze-videos.mjs",
     "mentions:verify": "node --env-file=.env.local scripts/verify-mentions.mjs",
     "products:group": "node --env-file=.env.local scripts/group-products.mjs",
-    "products:points": "node --env-file=.env.local scripts/summarize-points.mjs"
+    "products:points": "node --env-file=.env.local scripts/summarize-points.mjs",
+    "measure:export": "node --env-file=.env.local scripts/measure-export.mjs",
+    "measure:score": "node --env-file=.env.local scripts/measure-score.mjs",
+    "category:open": "node --env-file=.env.local scripts/category-open.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",
