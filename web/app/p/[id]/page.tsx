@@ -1,4 +1,5 @@
 // S9. 제품 화면: 영상들이 말한 좋은 점·아쉬운 점과 영상 목록을 본다 (docs/06_slices.md, 05_decisions.md 7·8번)
+// S12. 맨 아래에 "정보가 틀렸어요" 버튼을 둔다 (05_decisions.md 11번)
 // S11. 아래쪽에 "다이소몰에서 성분 보기" 링크와 "사 볼래요" 버튼을 둔다 (05_decisions.md 9·10번)
 // S10. 영상마다 "영상 보기" 또는 "○분 ○초 장면 보기" 링크를 단다 (05_decisions.md 3번)
 // 주소: /p/[id]  (예: /p/4)
@@ -12,6 +13,7 @@ import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { BuyButton } from "./buy-button";
+import { ReportButton } from "./report-button";
 
 type Kind = "good" | "bad";
 const KIND_TITLE: Record<Kind, string> = {
@@ -78,15 +80,27 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   logProductOpen(anonId, product.product_id, product.category_id);
 
   // "사 볼래요" 처음 상태: 이 기기의 익명 번호로 서버가 비밀 키로 읽는다(공개 키로는 읽을 수 없다)
+  // "정보가 틀렸어요" 처음 상태도 같은 방법으로 읽는다(다른 사람의 신고 수는 읽지 않는다)
   let buyActive = false;
+  let reported = false;
   if (anonId) {
-    const { data: intent } = await createAdminClient()
-      .from("buy_intents")
-      .select("active")
-      .eq("anon_id", anonId)
-      .eq("product_id", product.product_id)
-      .maybeSingle();
+    const admin = createAdminClient();
+    const [{ data: intent }, { data: report }] = await Promise.all([
+      admin
+        .from("buy_intents")
+        .select("active")
+        .eq("anon_id", anonId)
+        .eq("product_id", product.product_id)
+        .maybeSingle(),
+      admin
+        .from("reports")
+        .select("anon_id")
+        .eq("anon_id", anonId)
+        .eq("product_id", product.product_id)
+        .maybeSingle(),
+    ]);
     buyActive = intent?.active ?? false;
+    reported = report !== null;
   }
 
   // 문장마다 그 말을 한 영상 수. 2개 이상인 문장만 보여 준다(05_decisions.md 7번).
@@ -174,6 +188,10 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
           다이소몰에서 성분 보기 ↗
         </a>
         <BuyButton productId={product.product_id} initialActive={buyActive} />
+      </section>
+
+      <section className="mt-10 border-t border-zinc-200 pt-4">
+        <ReportButton productId={product.product_id} initialReported={reported} />
       </section>
     </>
   );

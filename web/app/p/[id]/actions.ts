@@ -48,3 +48,65 @@ export async function setBuyIntent(productId: number, prev: BuyState): Promise<B
 
   return { active: next, error: false };
 }
+
+// ---------------------------------------------------------------------------
+// S12. "정보가 틀렸어요"를 누른다 (docs/06_slices.md, 05_decisions.md 11번)
+// 같은 익명 번호는 한 제품에 한 번만 저장한다. 서로 다른 번호 3건이 되면 제품을 숨긴다.
+
+const HIDE_AFTER_REPORTS = 3; // 05_decisions.md 11번 (가정)
+
+export type ReportState = { reported: boolean; error: boolean };
+
+export async function reportProduct(productId: number, prev: ReportState): Promise<ReportState> {
+  if (prev.reported) return prev; // 이미 누른 기기는 다시 저장하지 않는다
+  const failed = { reported: false, error: true };
+
+  const anonId = readAnonId((await cookies()).get(ANON_COOKIE)?.value);
+  if (!anonId || !Number.isInteger(productId)) return failed;
+
+  const { data: product } = await (await createClient())
+    .from("public_product_detail")
+    .select("product_id, category_id")
+    .eq("product_id", productId)
+    .maybeSingle();
+  if (!product) return failed;
+
+  const admin = createAdminClient();
+  // 익명 번호 × 제품마다 한 줄. 이미 있으면 아무것도 하지 않는다.
+  const { data: inserted, error } = await admin
+    .from("reports")
+    .upsert({ anon_id: anonId, product_id: productId }, { onConflict: "anon_id,product_id", ignoreDuplicates: true })
+    .select("anon_id");
+  if (error) {
+    console.error("신고를 저장하지 못했어요:", error.message);
+    return failed;
+  }
+  if (!inserted || inserted.length === 0) return { reported: true, error: false }; // 이 기기는 전에 이미 신고했다
+
+  // 행동 기록 "정보가 틀렸어요를 눌렀다" (새로 저장됐을 때만)
+  const { error: eventError } = await admin.from("events").insert({
+    anon_id: anonId,
+    kind: "report",
+    category_id: product.category_id,
+    product_id: productId,
+  });
+  if (eventError) console.error("행동 기록을 저장하지 못했어요:", eventError.message);
+
+  // 서로 다른 번호의 신고 수를 세고, 3건 이상이면 숨긴다(이미 숨긴 제품은 그대로).
+  const { count, error: countError } = await admin
+    .from("reports")
+    .select("anon_id", { count: "exact", head: true })
+    .eq("product_id", productId);
+  if (countError) {
+    console.error("신고 수를 세지 못했어요:", countError.message);
+  } else if ((count ?? 0) >= HIDE_AFTER_REPORTS) {
+    const { error: hideError } = await admin
+      .from("products")
+      .update({ hidden_at: new Date().toISOString() })
+      .eq("id", productId)
+      .is("hidden_at", null);
+    if (hideError) console.error("제품을 숨기지 못했어요:", hideError.message);
+  }
+
+  return { reported: true, error: false };
+}
