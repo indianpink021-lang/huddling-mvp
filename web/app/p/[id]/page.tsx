@@ -21,12 +21,34 @@ const KIND_TITLE: Record<Kind, string> = {
   good: "영상에서 좋다고 한 점",
   bad: "영상에서 아쉽다고 한 점",
 };
-const KIND_MARK: Record<Kind, string> = { good: "👍", bad: "🤔" };
+// 좋은 점·아쉬운 점 아이콘: 선으로만 그린(아웃라인) 엄지 위·아래, 22px, 글자색과 같은 색
+const KIND_ICON_PATHS: Record<Kind, string[]> = {
+  good: [
+    "M7 10v12",
+    "M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z",
+  ],
+  bad: [
+    "M17 14V2",
+    "M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z",
+  ],
+};
+function KindIcon({ kind }: { kind: Kind }) {
+  return (
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      {KIND_ICON_PATHS[kind].map((d) => (
+        <path key={d} d={d} />
+      ))}
+    </svg>
+  );
+}
+
+// 저장된 문장은 "영상에서 '~'라고 말해요" 꼴이다(05_decisions.md). 섹션 제목이 이미 "영상에서 …한 점"이라
+// 화면에서는 앞의 "영상에서 "를 떼고 보여 준다. 저장된 문장은 바꾸지 않는다.
+const shortSentence = (sentence: string) => sentence.replace(/^영상에서\s+/, "");
 
 // 3분 넘는 영상은 장면 시각이 있다(보기에서 3분 이하는 항상 비어 있다)
 const sceneLabel = (seconds: number | null) =>
   seconds === null ? "영상 보기" : `${Math.floor(seconds / 60)}분 ${seconds % 60}초 장면 보기`;
-const sceneTime = (seconds: number) => `${Math.floor(seconds / 60)}분 ${seconds % 60}초 장면부터`;
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
@@ -120,9 +142,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
           <Count n={product.video_count} />
         </p>
       </header>
-      <p className={`${ui.note} mt-3 mb-10`}>
-        영상 내용을 분석해 우리가 센 숫자예요. 유튜브가 제공한 숫자가 아니에요.
-      </p>
+      <div className="mb-10" />
 
       {points.length === 0 ? (
         // ② 문장이 없음
@@ -136,14 +156,14 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
           if (list.length === 0) return null;
           return (
             <section key={kind} className={`${ui.card} mb-4`}>
-              <h2 className="mb-4 text-[20px] font-bold">
-                <span aria-hidden="true">{KIND_MARK[kind]} </span>
+              <h2 className="mb-4 flex items-center gap-2 text-[20px] font-bold">
+                <KindIcon kind={kind} />
                 {KIND_TITLE[kind]}
               </h2>
               <ul className="space-y-3">
                 {list.map((p) => (
                   <li key={p.id} className="flex items-start justify-between gap-3 text-[16px] leading-relaxed">
-                    <span>{p.sentence}</span>
+                    <span>{shortSentence(p.sentence)}</span>
                     <span className={`${ui.badge} shrink-0 whitespace-nowrap`}>
                       영상 {p.videoCount}개
                     </span>
@@ -156,7 +176,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       <section className="mt-10">
-        <h2 className="mb-4 text-[20px] font-bold">이 제품을 언급한 영상 {videos.length}개</h2>
+        <h2 className="mb-4 text-[20px] font-bold">이 제품을 언급한 영상</h2>
         {/* 영상도 다른 덩어리처럼 카드로 묶는다(docs/07_design.md 8장 영상 카드). 카드 전체를 누를 수 있다. */}
         <ul className="space-y-4">
           {videos.map((v) => (
@@ -182,7 +202,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
                     />
                   )}
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 text-[16px] font-semibold leading-snug">{v.title}</span>
+                    <span className="line-clamp-1 text-[16px] font-semibold leading-snug">{v.title}</span>
                     <span className="mt-1 flex items-center justify-between gap-2">
                       <span className="min-w-0 truncate text-[13px] text-zinc-500">
                         {v.channel_title} · <span className="whitespace-nowrap">{formatDate(v.published_at)}</span>
@@ -198,15 +218,11 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
                         strokeLinecap="round"
                         strokeLinejoin="round"
                         aria-hidden="true"
-                        className="shrink-0 text-zinc-400"
+                        className="shrink-0 text-line"
                       >
                         <path d="M7 17 17 7M8 7h9v9" />
                       </svg>
                     </span>
-                    {/* 3분 넘는 영상은 그 장면부터 열린다는 것을 글로 남긴다(05_decisions.md 3번) */}
-                    {v.start_seconds !== null && (
-                      <span className="mt-0.5 block text-[13px] font-semibold text-ink">{sceneTime(v.start_seconds)}</span>
-                    )}
                     <span className="sr-only"> · {sceneLabel(v.start_seconds)}, 새 창에서 열려요</span>
                   </span>
                 </span>
@@ -232,6 +248,11 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       <section className="mt-10">
         <ReportButton productId={product.product_id} initialReported={reported} />
       </section>
+
+      {/* 안내 상자: 화면 맨 아래, 테두리 없이 옅은 회색 바탕만 (docs/07_design.md 8장) */}
+      <p className={`${ui.note} mt-6 rounded-2xl bg-zinc-100 px-5 py-4 leading-relaxed`}>
+        언급 수는 영상 내용을 분석해 우리가 센 숫자예요. 유튜브가 제공한 숫자가 아니에요.
+      </p>
     </>
   );
 }

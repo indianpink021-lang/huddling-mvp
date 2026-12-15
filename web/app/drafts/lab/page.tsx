@@ -147,7 +147,7 @@ function MentionStatusScreen() {
         </div>
 
         <div className="mt-6">
-          <Toast>✓ 사 볼래요를 눌렀어요</Toast>
+          <Toast>✓ 리스트에 저장했어요</Toast>
         </div>
       </div>
     </div>
@@ -170,8 +170,8 @@ export default function Lab() {
       <section>
         <Label>버튼</Label>
         <div className="space-y-4">
-          <button className={primaryButton}>사 볼래요</button>
-          <button aria-pressed="true" className={selectedButton}>사 볼래요 ✓ (누른 상태)</button>
+          <button className={primaryButton}>리스트에 저장하기</button>
+          <button aria-pressed="true" className={selectedButton}>리스트에 저장됨 ✓ (누른 상태)</button>
           <button className={secondaryButton}>다이소몰에서 성분 보기 ↗</button>
           <button disabled className={disabledButton}>준비 중</button>
         </div>
@@ -183,8 +183,14 @@ export default function Lab() {
           <ProductCard rank={1} name="후시덤 베리어 리페어 수분크림" n={5} />
           <ProductCard rank={2} name="바이 리얼베리어 세라베이스 카밍 모이스처라이징 크림" n={5} />
           <article className={`${card} border-line bg-paper`}>
-            <h3 className="mb-4 text-[20px] font-bold">👍 영상에서 좋다고 한 점</h3>
-            <p className="text-[16px] leading-relaxed">영상에서 &lsquo;촉촉하게 발린다&rsquo;라고 말해요</p>
+            <h3 className="mb-4 flex items-center gap-2 text-[20px] font-bold">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7 10v12" />
+                <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+              </svg>
+              영상에서 좋다고 한 점
+            </h3>
+            <p className="text-[16px] leading-relaxed">&lsquo;촉촉하게 발린다&rsquo;라고 말해요</p>
           </article>
         </div>
       </section>
@@ -217,7 +223,7 @@ export default function Lab() {
       <section>
         <Label>결과 알림 (아래 토스트, 2.5초 뒤 사라짐)</Label>
         <div className="space-y-3">
-          <Toast>✓ 사 볼래요를 눌렀어요</Toast>
+          <Toast>✓ 리스트에 저장했어요</Toast>
           <Toast>알려 주셔서 고마워요</Toast>
         </div>
       </section>

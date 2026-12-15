@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { CategoryIcon } from "./category-icon";
-import { ui } from "./ui";
+import { MyListLink, ui } from "./ui";
 
 // 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
 async function CategoryGrid() {
@@ -60,8 +60,13 @@ async function CategoryGrid() {
 export default function Home() {
   return (
     <main className={ui.page}>
-      <h1 className={`${ui.title} mt-2`}>다이소 입소문템</h1>
-      <p className={`${ui.desc} mb-8`}>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <h1 className={ui.title}>다이소 입소문템</h1>
+        {/* 버튼 칸 자체를 화면 가장자리 여백(24px) 안에 둔다 */}
+        <MyListLink />
+      </div>
+      {/* 제목 글자와 설명 사이를 16px로 둔다(제목 줄이 버튼 때문에 44px라 위아래 4px씩 남는다: 4 + 12 = 16) */}
+      <p className={`${ui.desc} !mt-3 mb-8`}>
         유튜브 영상 여러 개가 공통으로 말한 다이소 제품을 모았어요.
         <br />
         찾는 제품 종류를 골라 주세요.

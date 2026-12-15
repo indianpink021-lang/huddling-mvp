@@ -1,6 +1,6 @@
 // 화면 전체에서 같이 쓰는 모양 (docs/07_design.md 7·8장)
 import Link from "next/link";
-// 여백 넉넉하게 · 1px 진한 회색 테두리(line) · 둥글게 · 제목 24/20/16 · 숫자만 크게 · 주색은 핵심 버튼 + 선택된 것
+// 여백 넉넉하게 · 1px 부드러운 검정 테두리(line) · 둥글게 · 제목 24/20/16 · 주색은 핵심 버튼 + 선택된 것
 
 export const ui = {
   // 화면 바깥: 가장자리 24px
@@ -69,5 +69,20 @@ export function RankBadge({ rank, onCoral = false }: { rank: number; onCoral?: b
       )}
       {rank}위
     </span>
+  );
+}
+
+// 내 리스트로 가는 링크: 북마크 아이콘 + "내 리스트". 44px 높이, 테두리 없이 누르면 옅은 회색.
+export function MyListLink({ className = "" }: { className?: string }) {
+  return (
+    <Link
+      href="/list"
+      className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-ink transition hover:bg-zinc-100 active:bg-zinc-200 ${className}`}
+    >
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+      </svg>
+      내 리스트
+    </Link>
   );
 }

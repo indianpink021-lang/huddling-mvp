@@ -1,10 +1,11 @@
 "use client";
-// S11. "사 볼래요" 버튼 (05_decisions.md 10번)
+// S11. "사 볼래요" 버튼 (05_decisions.md 10번). 화면 글자는 2026-12-15에 "리스트에 저장하기"로 바꿨다(동작·기록은 같다)
 // 상태: ① 아직 안 누름(핵심 버튼) ② 누름(코랄 바탕 + ✓, 다이소몰 안내가 보임) ③ 저장 실패
 // 결과는 아래 토스트로 알린다(docs/07_design.md 9장). 다이소몰 안내는 결정 10번에 따라 그대로 둔다.
 import { useActionState } from "react";
 import { setBuyIntent, type BuyState } from "./actions";
 import { useToast } from "../../toast";
+import Link from "next/link";
 import { ui } from "../../ui";
 
 export function BuyButton({ productId, initialActive }: { productId: number; initialActive: boolean }) {
@@ -12,7 +13,7 @@ export function BuyButton({ productId, initialActive }: { productId: number; ini
   const [state, action, pending] = useActionState<BuyState>(
     async (prev) => {
       const next = await setBuyIntent(productId, prev);
-      if (!next.error) showToast(next.active ? "✓ 사 볼래요를 눌렀어요" : "사 볼래요를 취소했어요");
+      if (!next.error) showToast(next.active ? "✓ 리스트에 저장했어요" : "리스트에서 뺐어요");
       return next;
     },
     { active: initialActive, error: false },
@@ -26,7 +27,7 @@ export function BuyButton({ productId, initialActive }: { productId: number; ini
         aria-pressed={state.active}
         className={state.active ? ui.selectedButton : ui.primaryButton}
       >
-        {pending ? "저장 중…" : state.active ? "사 볼래요 ✓ (다시 누르면 취소)" : "사 볼래요"}
+        {pending ? "저장 중…" : state.active ? "리스트에 저장됨 ✓ (다시 누르면 취소)" : "리스트에 저장하기"}
       </button>
       {state.error && <p className="mt-2 text-center text-sm text-red-600">잠시 뒤 다시 눌러 주세요.</p>}
       {state.active && (
@@ -40,6 +41,12 @@ export function BuyButton({ productId, initialActive }: { productId: number; ini
           >
             다이소몰에서 성분 보기 ↗
           </a>
+          <br />
+          저장한 제품은{" "}
+          <Link href="/list" className="font-semibold text-ink underline underline-offset-2">
+            내 리스트
+          </Link>
+          에서 다시 볼 수 있어요.
         </p>
       )}
       {toast}
