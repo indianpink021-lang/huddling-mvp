@@ -3,7 +3,7 @@
 // S11. 아래쪽에 "다이소몰에서 성분 보기" 링크와 "사 볼래요" 버튼을 둔다 (05_decisions.md 9·10번)
 // S10. 영상마다 "영상 보기" 또는 "○분 ○초 장면 보기" 링크를 단다 (05_decisions.md 3번)
 // 주소: /p/[id]  (예: /p/4)
-// 모양: 맨 위 코랄핑크 카드에 이름과 언급 수를 또렷하게, 나머지는 흰 바탕에 담백하게(docs/07_design.md)
+// 모양: 맨 위 카드에 이름과 큰 숫자, 좋은 점·아쉬운 점은 흰 카드, 맨 아래 핵심 버튼 하나(docs/07_design.md 9장)
 // 상태: ① 문장이 있음 ② 같은 말을 한 영상이 2개 이상인 문장이 없음(영상 목록은 보임) ③ 없거나 숨긴 제품
 import Image from "next/image";
 import Link from "next/link";
@@ -15,6 +15,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { BuyButton } from "./buy-button";
 import { ReportButton } from "./report-button";
+import { Count, ui } from "../../ui";
 
 type Kind = "good" | "bad";
 const KIND_TITLE: Record<Kind, string> = {
@@ -113,19 +114,19 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <header className="rounded-2xl bg-coral p-6 text-ink">
-        <h1 className="text-[24px] font-extrabold leading-snug tracking-tight">{product.display_name}</h1>
-        <p className="mt-4 inline-block rounded-full bg-paper px-3 py-1 text-sm font-semibold">
-          영상 {product.video_count}개에서 언급
+      <header className={`${ui.card} bg-paper`}>
+        <h1 className={`${ui.title} leading-snug`}>{product.display_name}</h1>
+        <p className="mt-5">
+          <Count n={product.video_count} />
         </p>
       </header>
-      <p className="mt-2 mb-8 text-[13px] text-zinc-500">
+      <p className={`${ui.note} mt-3 mb-10`}>
         영상 내용을 분석해 우리가 센 숫자예요. 유튜브가 제공한 숫자가 아니에요.
       </p>
 
       {points.length === 0 ? (
         // ② 문장이 없음
-        <p className="mb-8 rounded-2xl bg-zinc-50 p-5 text-center text-zinc-500">
+        <p className={`${ui.card} mb-4 bg-paper text-center text-zinc-500`}>
           영상들이 공통으로 말한 점은 아직 없어요.
         </p>
       ) : (
@@ -134,16 +135,16 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
           const list = points.filter((p) => p.kind === kind);
           if (list.length === 0) return null;
           return (
-            <section key={kind} className="mb-6 rounded-2xl border border-zinc-200 p-5">
-              <h2 className="mb-3 text-[17px] font-bold">
+            <section key={kind} className={`${ui.card} mb-4 bg-paper`}>
+              <h2 className="mb-4 text-[20px] font-bold">
                 <span aria-hidden="true">{KIND_MARK[kind]} </span>
                 {KIND_TITLE[kind]}
               </h2>
-              <ul className="space-y-2.5">
+              <ul className="space-y-3">
                 {list.map((p) => (
-                  <li key={p.id} className="flex items-start justify-between gap-3 leading-relaxed">
+                  <li key={p.id} className="flex items-start justify-between gap-3 text-[16px] leading-relaxed">
                     <span>{p.sentence}</span>
-                    <span className="mt-0.5 shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">
+                    <span className={`${ui.badge} shrink-0 whitespace-nowrap`}>
                       영상 {p.videoCount}개
                     </span>
                   </li>
@@ -155,8 +156,8 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       <section className="mt-10">
-        <h2 className="mb-2 text-[17px] font-bold">이 제품을 언급한 영상 {videos.length}개</h2>
-        <ul className="divide-y divide-zinc-100">
+        <h2 className="mb-2 text-[20px] font-bold">이 제품을 언급한 영상 {videos.length}개</h2>
+        <ul className="divide-y-[1.5px] divide-zinc-100">
           {videos.map((v) => (
             <li key={v.video_id} className="flex gap-3 py-3">
               {v.thumbnail_url && (
@@ -191,20 +192,20 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         </ul>
       </section>
 
-      <section className="mt-10 space-y-3">
+      <section className="mt-10 space-y-4">
         {/* 우리 서버(/go/mall)에 기록을 남긴 뒤 다이소몰 검색 결과로 간다. 새 창으로 연다. */}
         <a
           href={`/go/mall?p=${product.product_id}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="block w-full rounded-xl border border-zinc-300 bg-paper px-4 py-3.5 text-center font-semibold hover:bg-zinc-50"
+          className={ui.secondaryButton}
         >
           다이소몰에서 성분 보기 ↗
         </a>
         <BuyButton productId={product.product_id} initialActive={buyActive} />
       </section>
 
-      <section className="mt-12 border-t border-zinc-100 pt-5">
+      <section className="mt-10">
         <ReportButton productId={product.product_id} initialReported={reported} />
       </section>
     </>
@@ -213,8 +214,8 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
 export default function ProductPage({ params }: PageProps<"/p/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-xl px-5 pb-10 pt-6">
-      <Link href="/" className="mb-5 inline-block text-sm font-medium text-zinc-600 hover:underline">
+    <main className={ui.page}>
+      <Link href="/" className={ui.backLink}>
         ← 종류 고르기
       </Link>
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>

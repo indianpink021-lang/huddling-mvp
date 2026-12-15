@@ -1,7 +1,7 @@
 // S8. 종류 목록: 언급 영상 수 순서로 제품을 본다 (docs/06_slices.md, 05_decisions.md 6·7·12번)
 // 주소: /c/[slug]  (예: /c/moisture-cream)
 // 상태: ① 제품이 있음 ② 열렸지만 제품이 없음 ③ 닫혔거나 없는 종류
-// 모양: 반려생활처럼 긴 가로형 카드. 제품 사진 대신 코랄핑크 바탕과 큰 글씨를 쓴다(docs/07_design.md).
+// 모양: 반려생활처럼 긴 가로형 카드를 쌓는다. 1위 카드만 코랄 바탕, 나머지는 흰 바탕(docs/07_design.md 9장).
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { after } from "next/server";
@@ -9,6 +9,7 @@ import { Suspense } from "react";
 import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { Count, ui } from "../../ui";
 
 const MAX_PRODUCTS = 10; // 05_decisions.md 7번
 
@@ -56,33 +57,33 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
 
   return (
     <>
-      <h1 className="text-[26px] font-extrabold tracking-tight">{category.name}</h1>
-      <p className="mt-1 mb-6 text-[13px] text-zinc-500">
+      <h1 className={ui.title}>{category.name}</h1>
+      <p className={`${ui.note} mt-1 mb-8`}>
         영상 내용을 분석해 우리가 센 숫자예요. 유튜브가 제공한 숫자가 아니에요.
       </p>
       {error ? (
         <p className="text-red-600">제품을 불러오지 못했어요: {error.message}</p>
       ) : !products || products.length === 0 ? (
         // ② 열렸지만 제품이 없음
-        <p className="rounded-2xl bg-zinc-50 p-6 text-center text-zinc-500">
+        <p className={`${ui.card} bg-paper text-center text-zinc-500`}>
           아직 2개 이상의 영상에서 나온 제품이 없어요.
         </p>
       ) : (
         // ① 제품이 있음
-        <ol className="space-y-3">
+        <ol className="space-y-4">
           {products.map((product, index) => (
             <li key={product.product_id}>
               <Link
                 href={`/p/${product.product_id}`}
-                className="flex min-h-32 flex-col justify-between gap-4 rounded-2xl bg-coral p-5 text-ink transition hover:brightness-105 active:scale-[0.99]"
+                className={`${ui.card} block text-ink transition active:scale-[0.99] ${
+                  index === 0 ? "bg-coral hover:brightness-105" : "bg-paper hover:bg-zinc-50"
+                }`}
               >
-                <span className="flex items-center justify-between gap-3">
-                  <span className="text-sm font-bold">{index + 1}위</span>
-                  <span className="shrink-0 rounded-full bg-paper px-3 py-1 text-sm font-semibold">
-                    영상 {product.video_count}개에서 언급
-                  </span>
+                <span className="block text-sm font-bold">{index + 1}위</span>
+                <span className="mt-2 block text-[20px] font-extrabold leading-snug">{product.display_name}</span>
+                <span className="mt-5 block">
+                  <Count n={product.video_count} />
                 </span>
-                <span className="text-xl font-extrabold leading-snug">{product.display_name}</span>
               </Link>
             </li>
           ))}
@@ -94,8 +95,8 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
 
 export default function CategoryPage({ params }: PageProps<"/c/[slug]">) {
   return (
-    <main className="mx-auto w-full max-w-xl px-5 pb-10 pt-6">
-      <Link href="/" className="mb-5 inline-block text-sm font-medium text-zinc-600 hover:underline">
+    <main className={ui.page}>
+      <Link href="/" className={ui.backLink}>
         ← 종류 고르기
       </Link>
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
