@@ -187,7 +187,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
                 href={`/go/video?p=${product.product_id}&v=${encodeURIComponent(v.video_id)}`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`${ui.card} block transition hover:bg-zinc-50 active:scale-[0.99]`}
+                className={`${ui.card} ${ui.cardHover} block active:scale-[0.99]`}
               >
                 <span className="flex items-center gap-3">
                   {v.thumbnail_url && (

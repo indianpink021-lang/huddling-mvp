@@ -64,7 +64,7 @@ async function SavedProducts() {
         <li key={product.product_id}>
           <Link
             href={`/p/${product.product_id}`}
-            className={`${ui.card} block text-ink transition hover:bg-zinc-50 active:scale-[0.99]`}
+            className={`${ui.card} ${ui.cardHover} block text-ink active:scale-[0.99]`}
           >
             <span className="block text-[20px] font-extrabold leading-snug">{product.display_name}</span>
             <span className="mt-3 block">

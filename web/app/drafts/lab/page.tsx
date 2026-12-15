@@ -8,7 +8,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = { title: "디자인 시안", robots: { index: false } };
 
 // ── 토큰 (docs/07_design.md 6장) ────────────────────────────
-const card = "rounded-[20px] border p-6"; // 선·바탕은 따로 정한다 (흰 카드 border-line bg-paper, 선택된 것 border-coral bg-coral)
+const card = "rounded-[20px] border p-6"; // 선·바탕은 따로 정한다 (카드는 모두 border-line bg-paper)
 const button = "flex h-14 w-full items-center justify-center rounded-2xl border px-4 text-[16px] font-bold";
 const primaryButton = `${button} border-brand bg-brand text-on-brand`;
 const selectedButton = `${button} border-coral bg-coral text-ink`;
@@ -32,7 +32,7 @@ function Count({ n, unit = "개 영상에서 언급" }: { n: number; unit?: stri
 
 function ProductCard({ rank, name, n }: { rank: number; name: string; n: number }) {
   return (
-    <article className={`${card} ${rank === 1 ? "border-coral bg-coral" : "border-line bg-paper"}`}>
+    <article className={`${card} border-line bg-paper`}>
       <span className="text-sm font-bold">{rank}위</span>
       <p className="mt-2 text-[20px] font-extrabold leading-snug">{name}</p>
       <div className="mt-5">
@@ -119,8 +119,8 @@ function MentionStatusScreen() {
             ))}
             <span role="columnheader" className="self-center text-right">합계</span>
           </div>
-          {ROWS.map((row, r) => (
-            <div key={row.name} role="row" className={`border-t border-line px-5 py-4 ${r === 0 ? "bg-coral" : ""}`}>
+          {ROWS.map((row) => (
+            <div key={row.name} role="row" className="border-t border-line px-5 py-4">
               <p role="rowheader" className="text-[15px] font-bold leading-snug">{row.name}</p>
               <div className={`${grid} mt-3 items-center`}>
                 {row.on.map((on, i) => (
@@ -212,7 +212,7 @@ export default function Lab() {
       <section>
         <Label>배지 · 있음·없음 점</Label>
         <div className="flex flex-wrap items-center gap-3">
-          <span className={`${badge} border-coral bg-coral`}>1위</span>
+          <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-bold text-zinc-700">1위</span>
           <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-600">영상 3개</span>
           <span className={`${badge} border-zinc-200 bg-zinc-100 text-zinc-500`}>준비 중</span>
           <Dot on />

@@ -30,9 +30,10 @@ async function CategoryGrid() {
           {category.is_open ? (
             <Link
               href={`/c/${category.slug}`}
-              className="flex h-44 flex-col items-center justify-center gap-3 rounded-[20px] border border-line bg-paper p-6 text-center transition hover:bg-zinc-50"
+              className={`group flex h-44 flex-col items-center justify-center gap-3 rounded-[20px] border border-line bg-paper p-6 text-center ${ui.cardHover}`}
             >
-              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-coral text-ink">
+              {/* 칸이 주색으로 바뀌면 아이콘 동그라미는 흰색으로 바꿔 묻히지 않게 한다 */}
+              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-coral text-ink transition group-hover:bg-paper group-active:bg-paper">
                 <CategoryIcon slug={category.slug} />
               </span>
               <span className="text-[20px] font-bold">{category.name}</span>

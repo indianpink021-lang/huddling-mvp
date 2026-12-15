@@ -8,9 +8,10 @@ export const ui = {
   title: "text-[24px] font-extrabold tracking-tight",
   desc: "mt-1 text-[14px] text-zinc-600",
   note: "text-[13px] text-zinc-500",
-  // 카드: 모서리 20px, 안쪽 24px, 1px 테두리. 흰 카드는 line 선, 선택된 카드는 선도 바탕도 coral
+  // 카드: 흰 바탕, 모서리 20px, 안쪽 24px, 1px line 테두리. 1위도 같은 흰 카드다
   card: "rounded-[20px] border border-line bg-paper p-6",
-  cardSelected: "rounded-[20px] border border-coral bg-coral p-6",
+  // 누를 수 있는 카드: 마우스를 올리거나(휴대폰은 누르는 동안) 바탕과 테두리가 주색으로 바뀐다. 글자는 ink 그대로
+  cardHover: "transition hover:border-coral hover:bg-coral active:border-coral active:bg-coral",
   // 버튼: 높이 56px, 모서리 16px
   primaryButton:
     "flex h-14 w-full items-center justify-center rounded-2xl border border-brand bg-brand px-4 text-[16px] font-bold text-on-brand hover:brightness-95 disabled:opacity-60",
@@ -50,15 +51,14 @@ export function BackButton({ href, label }: { href: string; label: string }) {
   );
 }
 
-// 순위 배지: 테두리 없는 알약. 1~3위는 메달 아이콘 + 글자, 4위부터는 글자만.
-// 코랄 카드(1위) 위에서는 흰 바탕, 흰 카드 위에서는 옅은 회색 바탕.
-export function RankBadge({ rank, onCoral = false }: { rank: number; onCoral?: boolean }) {
+// 순위 배지: 테두리 없는 알약, 옅은 회색 바탕. 1~3위는 메달 아이콘 + 글자, 4위부터는 글자만.
+export function RankBadge({ rank }: { rank: number }) {
   return (
     <span
       // 아이콘 자체에 여백이 있어서, 아이콘이 있으면 왼쪽 안쪽 여백을 4px 줄인다(12px → 8px)
       className={`inline-flex items-center gap-1 rounded-full py-1 pr-3 text-sm font-bold ${
         rank <= 3 ? "pl-2" : "pl-3"
-      } ${onCoral ? "bg-paper text-ink" : "bg-zinc-100 text-zinc-700"}`}
+      } bg-zinc-100 text-zinc-700`}
     >
       {rank <= 3 && (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

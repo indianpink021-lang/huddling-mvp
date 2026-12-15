@@ -1,7 +1,7 @@
 // S8. 종류 목록: 언급 영상 수 순서로 제품을 본다 (docs/06_slices.md, 05_decisions.md 6·7·12번)
 // 주소: /c/[slug]  (예: /c/moisture-cream)
 // 상태: ① 제품이 있음 ② 열렸지만 제품이 없음 ③ 닫혔거나 없는 종류
-// 모양: 반려생활처럼 긴 가로형 카드를 쌓는다. 1위 카드만 코랄 바탕, 나머지는 흰 바탕(docs/07_design.md 9장).
+// 모양: 반려생활처럼 긴 가로형 흰 카드를 쌓는다. 순위는 순위 배지로만 보여 준다(docs/07_design.md 9장).
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { after } from "next/server";
@@ -75,9 +75,9 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
             <li key={product.product_id}>
               <Link
                 href={`/p/${product.product_id}`}
-                className={`${index === 0 ? `${ui.cardSelected} hover:brightness-105` : `${ui.card} hover:bg-zinc-50`} block text-ink transition active:scale-[0.99]`}
+                className={`${ui.card} ${ui.cardHover} block text-ink active:scale-[0.99]`}
               >
-                <RankBadge rank={index + 1} onCoral={index === 0} />
+                <RankBadge rank={index + 1} />
                 <span className="mt-3 block text-[20px] font-extrabold leading-snug">{product.display_name}</span>
                 <span className="mt-3 block">
                   <Count n={product.video_count} />
