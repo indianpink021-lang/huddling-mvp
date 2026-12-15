@@ -1,26 +1,25 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
+/* 디자인 방향: docs/07_design.md
+   - 주색(코랄핑크)은 바탕으로만 쓴다. 글자색으로 쓰지 않는다. 주색 위 글자는 ink.
+   - 흰 배경에 고정한다(다크 모드에서도 바꾸지 않는다). */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-coral: #ff7f8e;        /* 주색: 카드·아이콘 바탕 */
+  --color-coral-soft: #ffeef0;   /* 주색을 옅게: 넓은 바탕 */
+  --color-paper: #ffffff;        /* 배경 */
+  --color-brand: #e51352;        /* 버튼 배경 */
+  --color-ink: #1f1a1c;          /* 글자 */
+  --color-on-brand: #ffffff;     /* 버튼 글자 */
+  --font-sans: var(--font-pretendard), system-ui, sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+:root {
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  word-break: keep-all;
 }

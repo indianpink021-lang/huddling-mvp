@@ -3,6 +3,7 @@
 // S11. 아래쪽에 "다이소몰에서 성분 보기" 링크와 "사 볼래요" 버튼을 둔다 (05_decisions.md 9·10번)
 // S10. 영상마다 "영상 보기" 또는 "○분 ○초 장면 보기" 링크를 단다 (05_decisions.md 3번)
 // 주소: /p/[id]  (예: /p/4)
+// 모양: 맨 위 코랄핑크 카드에 이름과 언급 수를 또렷하게, 나머지는 흰 바탕에 담백하게(docs/07_design.md)
 // 상태: ① 문장이 있음 ② 같은 말을 한 영상이 2개 이상인 문장이 없음(영상 목록은 보임) ③ 없거나 숨긴 제품
 import Image from "next/image";
 import Link from "next/link";
@@ -20,6 +21,7 @@ const KIND_TITLE: Record<Kind, string> = {
   good: "영상에서 좋다고 한 점",
   bad: "영상에서 아쉽다고 한 점",
 };
+const KIND_MARK: Record<Kind, string> = { good: "👍", bad: "🤔" };
 
 // 3분 넘는 영상은 장면 시각이 있다(보기에서 3분 이하는 항상 비어 있다)
 const sceneLabel = (seconds: number | null) =>
@@ -111,27 +113,39 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <h1 className="text-xl font-bold">{product.display_name}</h1>
-      <p className="mt-1">영상 {product.video_count}개에서 언급</p>
-      <p className="mb-6 text-xs text-zinc-500">
+      <header className="rounded-2xl bg-coral p-6 text-ink">
+        <h1 className="text-[24px] font-extrabold leading-snug tracking-tight">{product.display_name}</h1>
+        <p className="mt-4 inline-block rounded-full bg-paper px-3 py-1 text-sm font-semibold">
+          영상 {product.video_count}개에서 언급
+        </p>
+      </header>
+      <p className="mt-2 mb-8 text-[13px] text-zinc-500">
         영상 내용을 분석해 우리가 센 숫자예요. 유튜브가 제공한 숫자가 아니에요.
       </p>
 
       {points.length === 0 ? (
         // ② 문장이 없음
-        <p className="mb-6 text-zinc-500">영상들이 공통으로 말한 점은 아직 없어요.</p>
+        <p className="mb-8 rounded-2xl bg-zinc-50 p-5 text-center text-zinc-500">
+          영상들이 공통으로 말한 점은 아직 없어요.
+        </p>
       ) : (
         // ① 문장이 있음
         (["good", "bad"] as const).map((kind) => {
           const list = points.filter((p) => p.kind === kind);
           if (list.length === 0) return null;
           return (
-            <section key={kind} className="mb-6">
-              <h2 className="mb-2 font-semibold">{KIND_TITLE[kind]}</h2>
-              <ul className="list-disc space-y-1 pl-5">
+            <section key={kind} className="mb-6 rounded-2xl border border-zinc-200 p-5">
+              <h2 className="mb-3 text-[17px] font-bold">
+                <span aria-hidden="true">{KIND_MARK[kind]} </span>
+                {KIND_TITLE[kind]}
+              </h2>
+              <ul className="space-y-2.5">
                 {list.map((p) => (
-                  <li key={p.id}>
-                    {p.sentence} <span className="text-sm text-zinc-500">(영상 {p.videoCount}개)</span>
+                  <li key={p.id} className="flex items-start justify-between gap-3 leading-relaxed">
+                    <span>{p.sentence}</span>
+                    <span className="mt-0.5 shrink-0 rounded-full bg-zinc-100 px-2 py-0.5 text-xs font-medium text-zinc-600">
+                      영상 {p.videoCount}개
+                    </span>
                   </li>
                 ))}
               </ul>
@@ -140,9 +154,9 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         })
       )}
 
-      <section>
-        <h2 className="mb-2 font-semibold">이 제품을 언급한 영상 {videos.length}개</h2>
-        <ul className="divide-y divide-zinc-200 border-y border-zinc-200">
+      <section className="mt-10">
+        <h2 className="mb-2 text-[17px] font-bold">이 제품을 언급한 영상 {videos.length}개</h2>
+        <ul className="divide-y divide-zinc-100">
           {videos.map((v) => (
             <li key={v.video_id} className="flex gap-3 py-3">
               {v.thumbnail_url && (
@@ -153,11 +167,11 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
                   width={120}
                   height={68}
                   unoptimized
-                  className="h-[68px] w-[120px] shrink-0 rounded object-cover"
+                  className="h-[68px] w-[120px] shrink-0 rounded-lg object-cover"
                 />
               )}
               <div className="min-w-0">
-                <p className="font-medium">{v.title}</p>
+                <p className="line-clamp-2 font-medium leading-snug">{v.title}</p>
                 <p className="text-sm text-zinc-500">
                   {v.channel_title} · {formatDate(v.published_at)}
                 </p>
@@ -167,7 +181,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
                   href={`/go/video?p=${product.product_id}&v=${encodeURIComponent(v.video_id)}`}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-1 inline-block text-sm text-blue-600 hover:underline"
+                  className="mt-1.5 inline-block text-sm font-semibold underline underline-offset-2 hover:text-zinc-600"
                 >
                   {sceneLabel(v.start_seconds)} ↗
                 </a>
@@ -177,20 +191,20 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         </ul>
       </section>
 
-      <section className="mt-8 space-y-3">
+      <section className="mt-10 space-y-3">
         {/* 우리 서버(/go/mall)에 기록을 남긴 뒤 다이소몰 검색 결과로 간다. 새 창으로 연다. */}
         <a
           href={`/go/mall?p=${product.product_id}`}
           target="_blank"
           rel="noopener noreferrer"
-          className="block text-center text-blue-600 hover:underline"
+          className="block w-full rounded-xl border border-zinc-300 bg-paper px-4 py-3.5 text-center font-semibold hover:bg-zinc-50"
         >
           다이소몰에서 성분 보기 ↗
         </a>
         <BuyButton productId={product.product_id} initialActive={buyActive} />
       </section>
 
-      <section className="mt-10 border-t border-zinc-200 pt-4">
+      <section className="mt-12 border-t border-zinc-100 pt-5">
         <ReportButton productId={product.product_id} initialReported={reported} />
       </section>
     </>
@@ -199,8 +213,8 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
 export default function ProductPage({ params }: PageProps<"/p/[id]">) {
   return (
-    <main className="mx-auto w-full max-w-xl p-6">
-      <Link href="/" className="mb-4 inline-block text-sm text-zinc-500 hover:underline">
+    <main className="mx-auto w-full max-w-xl px-5 pb-10 pt-6">
+      <Link href="/" className="mb-5 inline-block text-sm font-medium text-zinc-600 hover:underline">
         ← 종류 고르기
       </Link>
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>

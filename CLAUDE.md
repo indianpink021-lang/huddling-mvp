@@ -28,4 +28,5 @@
 | `docs/04_prd.md` | PRD (제품 요구사항 문서) |
 | `docs/05_decisions.md` | 구현 전에 정한 것 (14개 확정) |
 | `docs/06_slices.md` | 만들 순서 (슬라이스 S1~S14) |
+| `docs/07_design.md` | 디자인 방향 (타겟·키워드·레퍼런스·색·글꼴) |
 | `docs/99_survey.md` | 탈리 설문 원본 |
