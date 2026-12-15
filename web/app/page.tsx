@@ -30,9 +30,9 @@ async function CategoryGrid() {
           {category.is_open ? (
             <Link
               href={`/c/${category.slug}`}
-              className="flex h-44 flex-col items-center justify-center gap-3 rounded-[20px] border-[1.5px] border-ink bg-paper p-6 text-center transition hover:bg-zinc-50"
+              className="flex h-44 flex-col items-center justify-center gap-3 rounded-[20px] border border-line bg-paper p-6 text-center transition hover:bg-zinc-50"
             >
-              <span className="flex size-16 shrink-0 items-center justify-center rounded-full border-[1.5px] border-ink bg-coral text-ink">
+              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-coral text-ink">
                 <CategoryIcon slug={category.slug} />
               </span>
               <span className="text-[20px] font-bold">{category.name}</span>
@@ -40,7 +40,7 @@ async function CategoryGrid() {
           ) : (
             <div
               aria-disabled="true"
-              className="flex h-44 flex-col items-center justify-center gap-3 rounded-[20px] border-[1.5px] border-zinc-200 bg-zinc-50 p-6 text-center text-zinc-400"
+              className="flex h-44 flex-col items-center justify-center gap-3 rounded-[20px] border border-zinc-200 bg-zinc-50 p-6 text-center text-zinc-400"
             >
               <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-zinc-100">
                 <CategoryIcon slug={category.slug} />

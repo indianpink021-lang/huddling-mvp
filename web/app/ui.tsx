@@ -1,33 +1,73 @@
 // 화면 전체에서 같이 쓰는 모양 (docs/07_design.md 7·8장)
-// 여백 넉넉하게 · 1.5px 검정 테두리 · 둥글게 · 제목 24/20/16 · 숫자만 크게 · 주색은 핵심 버튼 + 선택된 것
+import Link from "next/link";
+// 여백 넉넉하게 · 1px 진한 회색 테두리(line) · 둥글게 · 제목 24/20/16 · 숫자만 크게 · 주색은 핵심 버튼 + 선택된 것
 
 export const ui = {
   // 화면 바깥: 가장자리 24px
   page: "mx-auto w-full max-w-xl px-6 pb-16 pt-6",
-  backLink: "mb-6 inline-block text-sm font-medium text-zinc-600 hover:underline",
   title: "text-[24px] font-extrabold tracking-tight",
   desc: "mt-1 text-[14px] text-zinc-600",
   note: "text-[13px] text-zinc-500",
-  // 카드: 모서리 20px, 안쪽 24px. 바탕은 쓰는 곳에서 정한다(선택된 것만 coral)
-  card: "rounded-[20px] border-[1.5px] border-ink p-6",
+  // 카드: 모서리 20px, 안쪽 24px, 1px 테두리. 흰 카드는 line 선, 선택된 카드는 선도 바탕도 coral
+  card: "rounded-[20px] border border-line bg-paper p-6",
+  cardSelected: "rounded-[20px] border border-coral bg-coral p-6",
   // 버튼: 높이 56px, 모서리 16px
   primaryButton:
-    "flex h-14 w-full items-center justify-center rounded-2xl border-[1.5px] border-brand bg-brand px-4 text-[16px] font-bold text-on-brand hover:brightness-95 disabled:opacity-60",
+    "flex h-14 w-full items-center justify-center rounded-2xl border border-brand bg-brand px-4 text-[16px] font-bold text-on-brand hover:brightness-95 disabled:opacity-60",
   selectedButton:
-    "flex h-14 w-full items-center justify-center rounded-2xl border-[1.5px] border-ink bg-coral px-4 text-[16px] font-bold text-ink disabled:opacity-60",
+    "flex h-14 w-full items-center justify-center rounded-2xl border border-coral bg-coral px-4 text-[16px] font-bold text-ink disabled:opacity-60",
   secondaryButton:
-    "flex h-14 w-full items-center justify-center rounded-2xl border-[1.5px] border-ink bg-paper px-4 text-[16px] font-bold text-ink hover:bg-zinc-50 disabled:opacity-60",
+    "flex h-14 w-full items-center justify-center rounded-2xl border border-line bg-paper px-4 text-[16px] font-bold text-ink hover:bg-zinc-50 disabled:opacity-60",
   disabledButton:
-    "flex h-14 w-full items-center justify-center rounded-2xl border-[1.5px] border-zinc-200 bg-zinc-100 px-4 text-[16px] font-bold text-zinc-400",
-  badge: "rounded-full border-[1.5px] border-ink bg-paper px-3 py-1 text-sm font-semibold",
+    "flex h-14 w-full items-center justify-center rounded-2xl border border-zinc-200 bg-zinc-100 px-4 text-[16px] font-bold text-zinc-400",
+  // 배지: 누를 수 없는 정보 표시. 테두리 없이 옅은 회색 바탕 + 옅은 글자
+  badge: "rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-600",
 };
 
-// 숫자만 크게(28px), 단위는 작게(14px)
+// 언급 수: 숫자와 단위를 같은 크기(14px)로 붙여 쓴다. 숫자만 굵게.
 export function Count({ n, unit = "개 영상에서 언급" }: { n: number; unit?: string }) {
   return (
-    <span className="flex items-baseline gap-1">
-      <span className="text-[28px] font-extrabold leading-none">{n}</span>
-      <span className="text-[14px] font-semibold">{unit}</span>
+    <span className="text-[14px] font-semibold">
+      <span className="font-extrabold">{n}</span>
+      {unit}
+    </span>
+  );
+}
+
+// 뒤로 가기 아이콘 버튼: 44px 누르는 칸, 글자 대신 왼쪽 화살표. 화면 읽기 프로그램에는 label을 읽어 준다.
+export function BackButton({ href, label }: { href: string; label: string }) {
+  return (
+    <Link
+      href={href}
+      aria-label={label}
+      title={label}
+      className="-ml-2.5 mb-4 inline-flex size-11 items-center justify-center rounded-full text-ink transition hover:bg-zinc-100 active:bg-zinc-200"
+    >
+      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M15 18l-6-6 6-6" />
+      </svg>
+    </Link>
+  );
+}
+
+// 순위 배지: 테두리 없는 알약. 1~3위는 메달 아이콘 + 글자, 4위부터는 글자만.
+// 코랄 카드(1위) 위에서는 흰 바탕, 흰 카드 위에서는 옅은 회색 바탕.
+export function RankBadge({ rank, onCoral = false }: { rank: number; onCoral?: boolean }) {
+  return (
+    <span
+      // 아이콘 자체에 여백이 있어서, 아이콘이 있으면 왼쪽 안쪽 여백을 4px 줄인다(12px → 8px)
+      className={`inline-flex items-center gap-1 rounded-full py-1 pr-3 text-sm font-bold ${
+        rank <= 3 ? "pl-2" : "pl-3"
+      } ${onCoral ? "bg-paper text-ink" : "bg-zinc-100 text-zinc-700"}`}
+    >
+      {rank <= 3 && (
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M8 2.5 10.5 8M16 2.5 13.5 8" />
+          <circle cx="12" cy="14.5" r="6" />
+          <path d="M12 12v5" />
+        </svg>
+      )}
+      {rank}위
     </span>
   );
 }

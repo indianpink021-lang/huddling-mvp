@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { Count, ui } from "../../ui";
+import { BackButton, Count, RankBadge, ui } from "../../ui";
 
 const MAX_PRODUCTS = 10; // 05_decisions.md 7번
 
@@ -65,7 +65,7 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
         <p className="text-red-600">제품을 불러오지 못했어요: {error.message}</p>
       ) : !products || products.length === 0 ? (
         // ② 열렸지만 제품이 없음
-        <p className={`${ui.card} bg-paper text-center text-zinc-500`}>
+        <p className={`${ui.card} text-center text-zinc-500`}>
           아직 2개 이상의 영상에서 나온 제품이 없어요.
         </p>
       ) : (
@@ -75,13 +75,11 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
             <li key={product.product_id}>
               <Link
                 href={`/p/${product.product_id}`}
-                className={`${ui.card} block text-ink transition active:scale-[0.99] ${
-                  index === 0 ? "bg-coral hover:brightness-105" : "bg-paper hover:bg-zinc-50"
-                }`}
+                className={`${index === 0 ? `${ui.cardSelected} hover:brightness-105` : `${ui.card} hover:bg-zinc-50`} block text-ink transition active:scale-[0.99]`}
               >
-                <span className="block text-sm font-bold">{index + 1}위</span>
-                <span className="mt-2 block text-[20px] font-extrabold leading-snug">{product.display_name}</span>
-                <span className="mt-5 block">
+                <RankBadge rank={index + 1} onCoral={index === 0} />
+                <span className="mt-3 block text-[20px] font-extrabold leading-snug">{product.display_name}</span>
+                <span className="mt-3 block">
                   <Count n={product.video_count} />
                 </span>
               </Link>
@@ -96,9 +94,7 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
 export default function CategoryPage({ params }: PageProps<"/c/[slug]">) {
   return (
     <main className={ui.page}>
-      <Link href="/" className={ui.backLink}>
-        ← 종류 고르기
-      </Link>
+      <BackButton href="/" label="종류 고르기로 돌아가기" />
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
         <CategoryProducts params={params} />
       </Suspense>

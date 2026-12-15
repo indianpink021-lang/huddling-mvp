@@ -9,6 +9,7 @@
   --color-paper: #ffffff;        /* 배경 */
   --color-brand: #e51352;        /* 버튼 배경 */
   --color-ink: #1f1a1c;          /* 글자 */
+  --color-line: #cfcacc;         /* 테두리: 1px 진한 회색 */
   --color-on-brand: #ffffff;     /* 버튼 글자 */
   --font-sans: var(--font-pretendard), system-ui, sans-serif;
 }

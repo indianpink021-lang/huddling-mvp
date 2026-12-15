@@ -6,7 +6,6 @@
 // 모양: 맨 위 카드에 이름과 큰 숫자, 좋은 점·아쉬운 점은 흰 카드, 맨 아래 핵심 버튼 하나(docs/07_design.md 9장)
 // 상태: ① 문장이 있음 ② 같은 말을 한 영상이 2개 이상인 문장이 없음(영상 목록은 보임) ③ 없거나 숨긴 제품
 import Image from "next/image";
-import Link from "next/link";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { Suspense } from "react";
@@ -15,7 +14,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { BuyButton } from "./buy-button";
 import { ReportButton } from "./report-button";
-import { Count, ui } from "../../ui";
+import { BackButton, Count, ui } from "../../ui";
 
 type Kind = "good" | "bad";
 const KIND_TITLE: Record<Kind, string> = {
@@ -27,6 +26,7 @@ const KIND_MARK: Record<Kind, string> = { good: "👍", bad: "🤔" };
 // 3분 넘는 영상은 장면 시각이 있다(보기에서 3분 이하는 항상 비어 있다)
 const sceneLabel = (seconds: number | null) =>
   seconds === null ? "영상 보기" : `${Math.floor(seconds / 60)}분 ${seconds % 60}초 장면 보기`;
+const sceneTime = (seconds: number) => `${Math.floor(seconds / 60)}분 ${seconds % 60}초 장면부터`;
 
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
@@ -114,9 +114,9 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <header className={`${ui.card} bg-paper`}>
+      <header className={ui.card}>
         <h1 className={`${ui.title} leading-snug`}>{product.display_name}</h1>
-        <p className="mt-5">
+        <p className="mt-3">
           <Count n={product.video_count} />
         </p>
       </header>
@@ -126,7 +126,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 
       {points.length === 0 ? (
         // ② 문장이 없음
-        <p className={`${ui.card} mb-4 bg-paper text-center text-zinc-500`}>
+        <p className={`${ui.card} mb-4 text-center text-zinc-500`}>
           영상들이 공통으로 말한 점은 아직 없어요.
         </p>
       ) : (
@@ -135,7 +135,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
           const list = points.filter((p) => p.kind === kind);
           if (list.length === 0) return null;
           return (
-            <section key={kind} className={`${ui.card} mb-4 bg-paper`}>
+            <section key={kind} className={`${ui.card} mb-4`}>
               <h2 className="mb-4 text-[20px] font-bold">
                 <span aria-hidden="true">{KIND_MARK[kind]} </span>
                 {KIND_TITLE[kind]}
@@ -156,37 +156,61 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
       )}
 
       <section className="mt-10">
-        <h2 className="mb-2 text-[20px] font-bold">이 제품을 언급한 영상 {videos.length}개</h2>
-        <ul className="divide-y-[1.5px] divide-zinc-100">
+        <h2 className="mb-4 text-[20px] font-bold">이 제품을 언급한 영상 {videos.length}개</h2>
+        {/* 영상도 다른 덩어리처럼 카드로 묶는다(docs/07_design.md 8장 영상 카드). 카드 전체를 누를 수 있다. */}
+        <ul className="space-y-4">
           {videos.map((v) => (
-            <li key={v.video_id} className="flex gap-3 py-3">
-              {v.thumbnail_url && (
-                // 유튜브가 준 썸네일 주소를 그대로 쓴다(05_decisions.md 8번). 우리 서버에서 가공·저장하지 않는다.
-                <Image
-                  src={v.thumbnail_url}
-                  alt=""
-                  width={120}
-                  height={68}
-                  unoptimized
-                  className="h-[68px] w-[120px] shrink-0 rounded-lg object-cover"
-                />
-              )}
-              <div className="min-w-0">
-                <p className="line-clamp-2 font-medium leading-snug">{v.title}</p>
-                <p className="text-sm text-zinc-500">
-                  {v.channel_title} · {formatDate(v.published_at)}
-                </p>
-                {/* 우리 서버(/go/video)에 기록을 남긴 뒤 유튜브로 간다. 새 창으로 연다.
-                    <Link>는 미리 받아 오기 때문에 누르지 않아도 기록이 생길 수 있어 보통 링크를 쓴다. */}
-                <a
-                  href={`/go/video?p=${product.product_id}&v=${encodeURIComponent(v.video_id)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-1.5 inline-block text-sm font-semibold underline underline-offset-2 hover:text-zinc-600"
-                >
-                  {sceneLabel(v.start_seconds)} ↗
-                </a>
-              </div>
+            <li key={v.video_id}>
+              {/* 우리 서버(/go/video)에 기록을 남긴 뒤 유튜브로 간다. 새 창으로 연다.
+                  <Link>는 미리 받아 오기 때문에 누르지 않아도 기록이 생길 수 있어 보통 링크를 쓴다. */}
+              <a
+                href={`/go/video?p=${product.product_id}&v=${encodeURIComponent(v.video_id)}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className={`${ui.card} block transition hover:bg-zinc-50 active:scale-[0.99]`}
+              >
+                <span className="flex items-center gap-3">
+                  {v.thumbnail_url && (
+                    // 유튜브가 준 썸네일 주소를 그대로 쓴다(05_decisions.md 8번). 우리 서버에서 가공·저장하지 않는다.
+                    <Image
+                      src={v.thumbnail_url}
+                      alt=""
+                      width={96}
+                      height={54}
+                      unoptimized
+                      className="h-[54px] w-[96px] shrink-0 rounded-xl object-cover"
+                    />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-[16px] font-semibold leading-snug">{v.title}</span>
+                    <span className="mt-1 flex items-center justify-between gap-2">
+                      <span className="min-w-0 truncate text-[13px] text-zinc-500">
+                        {v.channel_title} · <span className="whitespace-nowrap">{formatDate(v.published_at)}</span>
+                      </span>
+                      {/* 새 창으로 여는 링크 아이콘 */}
+                      <svg
+                        width="18"
+                        height="18"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        aria-hidden="true"
+                        className="shrink-0 text-zinc-400"
+                      >
+                        <path d="M7 17 17 7M8 7h9v9" />
+                      </svg>
+                    </span>
+                    {/* 3분 넘는 영상은 그 장면부터 열린다는 것을 글로 남긴다(05_decisions.md 3번) */}
+                    {v.start_seconds !== null && (
+                      <span className="mt-0.5 block text-[13px] font-semibold text-ink">{sceneTime(v.start_seconds)}</span>
+                    )}
+                    <span className="sr-only"> · {sceneLabel(v.start_seconds)}, 새 창에서 열려요</span>
+                  </span>
+                </span>
+              </a>
             </li>
           ))}
         </ul>
@@ -215,9 +239,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 export default function ProductPage({ params }: PageProps<"/p/[id]">) {
   return (
     <main className={ui.page}>
-      <Link href="/" className={ui.backLink}>
-        ← 종류 고르기
-      </Link>
+      <BackButton href="/" label="종류 고르기로 돌아가기" />
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
         <ProductDetail params={params} />
       </Suspense>

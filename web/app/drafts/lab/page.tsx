@@ -8,13 +8,13 @@ import type { Metadata } from "next";
 export const metadata: Metadata = { title: "디자인 시안", robots: { index: false } };
 
 // ── 토큰 (docs/07_design.md 6장) ────────────────────────────
-const card = "rounded-[20px] border-[1.5px] border-ink p-6"; // 바탕은 따로 정한다
-const button = "flex h-14 w-full items-center justify-center rounded-2xl border-[1.5px] px-4 text-[16px] font-bold";
+const card = "rounded-[20px] border p-6"; // 선·바탕은 따로 정한다 (흰 카드 border-line bg-paper, 선택된 것 border-coral bg-coral)
+const button = "flex h-14 w-full items-center justify-center rounded-2xl border px-4 text-[16px] font-bold";
 const primaryButton = `${button} border-brand bg-brand text-on-brand`;
-const selectedButton = `${button} border-ink bg-coral text-ink`;
-const secondaryButton = `${button} border-ink bg-paper text-ink`;
+const selectedButton = `${button} border-coral bg-coral text-ink`;
+const secondaryButton = `${button} border-line bg-paper text-ink`;
 const disabledButton = `${button} border-zinc-200 bg-zinc-100 text-zinc-400`;
-const badge = "rounded-full border-[1.5px] px-3 py-1 text-sm font-semibold";
+const badge = "rounded-full border px-3 py-1 text-sm font-semibold";
 
 // ── 컴포넌트 ────────────────────────────────────────────────
 function Label({ children }: { children: React.ReactNode }) {
@@ -23,7 +23,7 @@ function Label({ children }: { children: React.ReactNode }) {
 
 function Count({ n, unit = "개 영상에서 언급" }: { n: number; unit?: string }) {
   return (
-    <span className="flex items-baseline gap-1">
+    <span className="flex items-center gap-1.5">
       <span className="text-[28px] font-extrabold leading-none">{n}</span>
       <span className="text-[14px] font-semibold">{unit}</span>
     </span>
@@ -32,7 +32,7 @@ function Count({ n, unit = "개 영상에서 언급" }: { n: number; unit?: stri
 
 function ProductCard({ rank, name, n }: { rank: number; name: string; n: number }) {
   return (
-    <article className={`${card} ${rank === 1 ? "bg-coral" : "bg-paper"}`}>
+    <article className={`${card} ${rank === 1 ? "border-coral bg-coral" : "border-line bg-paper"}`}>
       <span className="text-sm font-bold">{rank}위</span>
       <p className="mt-2 text-[20px] font-extrabold leading-snug">{name}</p>
       <div className="mt-5">
@@ -56,7 +56,7 @@ function Dot({ on }: { on: boolean }) {
 // 영상 번호 배지: 표 머리와 그 위 설명에 같은 모양으로 쓴다
 function NumBadge({ n }: { n: number }) {
   return (
-    <span className="inline-flex size-5 items-center justify-center rounded-full border-[1.5px] border-ink bg-paper text-[13px] font-bold leading-none text-ink">
+    <span className="inline-flex size-5 items-center justify-center rounded-full border border-line bg-paper text-[13px] font-bold leading-none text-ink">
       {n}
     </span>
   );
@@ -83,18 +83,18 @@ const grid = "grid grid-cols-[repeat(6,minmax(0,1fr))_48px]"; // 점 6칸 + 합�
 
 function MentionStatusScreen() {
   return (
-    <div className="overflow-hidden rounded-[28px] border-[1.5px] border-ink bg-paper">
+    <div className="overflow-hidden rounded-[28px] border border-line bg-paper">
       <div className="px-6 pb-8 pt-6">
         <span className="text-sm font-medium text-zinc-600">← 수분크림</span>
         <h1 className="mt-5 text-[24px] font-extrabold tracking-tight">언급 현황</h1>
         <p className="mt-1 text-[14px] text-zinc-600">어떤 영상이 어떤 제품을 말했는지 한눈에 봐요.</p>
 
         <div className="mt-6 grid grid-cols-2 gap-4">
-          <div className={`${card} bg-paper`}>
+          <div className={`${card} border-line bg-paper`}>
             <p className="text-[13px] font-semibold text-zinc-600">분석한 영상</p>
             <div className="mt-2"><Count n={VIDEOS.length} unit="개" /></div>
           </div>
-          <div className={`${card} bg-paper`}>
+          <div className={`${card} border-line bg-paper`}>
             <p className="text-[13px] font-semibold text-zinc-600">2개 이상에서 나온 제품</p>
             <div className="mt-2"><Count n={ROWS.length} unit="개" /></div>
           </div>
@@ -110,7 +110,7 @@ function MentionStatusScreen() {
         </ol>
 
         {/* 휴대폰 폭에서 이름이 접히지 않게: 이름은 한 줄 전체, 그 아래에 점 6개 + 합계 */}
-        <div className="mt-3 overflow-hidden rounded-[20px] border-[1.5px] border-ink" role="table" aria-label="영상별 언급 현황">
+        <div className="mt-3 overflow-hidden rounded-[20px] border border-line" role="table" aria-label="영상별 언급 현황">
           <div role="row" className={`${grid} bg-zinc-50 px-5 py-3 text-[12px] font-semibold text-zinc-600`}>
             {VIDEOS.map((v, i) => (
               <span key={v} role="columnheader" aria-label={`${i + 1} ${v}`} className="flex justify-center">
@@ -120,7 +120,7 @@ function MentionStatusScreen() {
             <span role="columnheader" className="self-center text-right">합계</span>
           </div>
           {ROWS.map((row, r) => (
-            <div key={row.name} role="row" className={`border-t-[1.5px] border-ink px-5 py-4 ${r === 0 ? "bg-coral" : ""}`}>
+            <div key={row.name} role="row" className={`border-t border-line px-5 py-4 ${r === 0 ? "bg-coral" : ""}`}>
               <p role="rowheader" className="text-[15px] font-bold leading-snug">{row.name}</p>
               <div className={`${grid} mt-3 items-center`}>
                 {row.on.map((on, i) => (
@@ -182,7 +182,7 @@ export default function Lab() {
         <div className="space-y-4">
           <ProductCard rank={1} name="후시덤 베리어 리페어 수분크림" n={5} />
           <ProductCard rank={2} name="바이 리얼베리어 세라베이스 카밍 모이스처라이징 크림" n={5} />
-          <article className={`${card} bg-paper`}>
+          <article className={`${card} border-line bg-paper`}>
             <h3 className="mb-4 text-[20px] font-bold">👍 영상에서 좋다고 한 점</h3>
             <p className="text-[16px] leading-relaxed">영상에서 &lsquo;촉촉하게 발린다&rsquo;라고 말해요</p>
           </article>
@@ -191,12 +191,12 @@ export default function Lab() {
 
       <section>
         <Label>표 한 줄</Label>
-        <div className="overflow-hidden rounded-[20px] border-[1.5px] border-ink">
+        <div className="overflow-hidden rounded-[20px] border border-line">
           <div className="flex items-center justify-between gap-4 bg-zinc-50 px-6 py-3 text-[13px] font-semibold text-zinc-600">
             <span>제품</span>
             <span>언급 영상</span>
           </div>
-          <div className="flex items-center justify-between gap-4 border-t-[1.5px] border-ink px-6 py-4">
+          <div className="flex items-center justify-between gap-4 border-t border-line px-6 py-4">
             <span className="text-[16px] font-semibold">마데카21 테카 솔루션 수딩 크림</span>
             <span className="shrink-0"><Count n={3} unit="개" /></span>
           </div>
@@ -206,8 +206,8 @@ export default function Lab() {
       <section>
         <Label>배지 · 있음·없음 점</Label>
         <div className="flex flex-wrap items-center gap-3">
-          <span className={`${badge} border-ink bg-coral`}>1위</span>
-          <span className={`${badge} border-ink bg-paper`}>영상 3개</span>
+          <span className={`${badge} border-coral bg-coral`}>1위</span>
+          <span className="rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-600">영상 3개</span>
           <span className={`${badge} border-zinc-200 bg-zinc-100 text-zinc-500`}>준비 중</span>
           <Dot on />
           <Dot on={false} />
