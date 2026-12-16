@@ -184,9 +184,9 @@ export default function Lab() {
           <ProductCard rank={2} name="바이 리얼베리어 세라베이스 카밍 모이스처라이징 크림" n={5} />
           <article className={`${card} border-line bg-paper`}>
             <h3 className="mb-4 flex items-center gap-2 text-[20px] font-bold">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <path d="M7 10v12" />
-                <path d="M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z" />
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M7.6 11.75c1.45-.92 2.45-2.15 3.04-3.78l1.15-3.19c.27-.74 1.04-1.1 1.75-.79 1.15.51 1.77 1.74 1.53 3.04l-.48 2.55h4.03c1.5 0 2.61 1.38 2.3 2.84l-1.08 5.03c-.31 1.46-1.61 2.5-3.09 2.5h-5.04c-1.74 0-3.06-.41-4.11-1.1" />
+                <rect x="3.1" y="10.4" width="4.5" height="9.5" rx="1.4" className="fill-coral" />
               </svg>
               영상에서 좋다고 한 점
             </h3>

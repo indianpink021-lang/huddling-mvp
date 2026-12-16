@@ -21,23 +21,15 @@ const KIND_TITLE: Record<Kind, string> = {
   good: "영상에서 좋다고 한 점",
   bad: "영상에서 아쉽다고 한 점",
 };
-// 좋은 점·아쉬운 점 아이콘: 선으로만 그린(아웃라인) 엄지 위·아래, 22px, 글자색과 같은 색
-const KIND_ICON_PATHS: Record<Kind, string[]> = {
-  good: [
-    "M7 10v12",
-    "M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88Z",
-  ],
-  bad: [
-    "M17 14V2",
-    "M9 18.12 10 14H4.17a2 2 0 0 1-1.92-2.56l2.33-8A2 2 0 0 1 6.5 2H20a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2.76a2 2 0 0 0-1.79 1.11L12 22a3.13 3.13 0 0 1-3-3.88Z",
-  ],
-};
+// 좋은 점·아쉬운 점 아이콘 (2026-12-16 function-icons의 '따봉'으로 바꿈)
+// 가는 외곽선(1.35) + 손목 칸 한 곳만 코랄로 채운다. 아쉬운 점은 같은 그림을 위아래로 뒤집어 쓴다(따로 받은 그림이 없어서).
 function KindIcon({ kind }: { kind: Kind }) {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-      {KIND_ICON_PATHS[kind].map((d) => (
-        <path key={d} d={d} />
-      ))}
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <g transform={kind === "bad" ? "matrix(1 0 0 -1 0 24)" : undefined}>
+        <path d="M7.6 11.75c1.45-.92 2.45-2.15 3.04-3.78l1.15-3.19c.27-.74 1.04-1.1 1.75-.79 1.15.51 1.77 1.74 1.53 3.04l-.48 2.55h4.03c1.5 0 2.61 1.38 2.3 2.84l-1.08 5.03c-.31 1.46-1.61 2.5-3.09 2.5h-5.04c-1.74 0-3.06-.41-4.11-1.1" />
+        <rect x="3.1" y="10.4" width="4.5" height="9.5" rx="1.4" className="fill-coral" />
+      </g>
     </svg>
   );
 }

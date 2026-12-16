@@ -61,10 +61,12 @@ export function RankBadge({ rank }: { rank: number }) {
       } bg-zinc-100 text-zinc-700`}
     >
       {rank <= 3 && (
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-          <path d="M8 2.5 10.5 8M16 2.5 13.5 8" />
-          <circle cx="12" cy="14.5" r="6" />
-          <path d="M12 12v5" />
+        // 메달 아이콘 (2026-12-16 function-icons의 '메달'로 바꿈): 가는 외곽선 + 오른쪽 끈만 코랄, 가운데 별은 글자색
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M7.97 11.12 4.85 4.72c-.33-.68.05-1.37.78-1.37h3.92L12 8.06" />
+          <path d="M14.45 3.35h3.92c.73 0 1.11.69.78 1.37l-3.12 6.4a5.7 5.7 0 0 0-4.78-1.62Z" className="fill-coral" />
+          <circle cx="12" cy="15.15" r="5.7" />
+          <path d="M12 12.5c.4 1.5 1.15 2.25 2.65 2.65-1.5.4-2.25 1.15-2.65 2.65-.4-1.5-1.15-2.25-2.65-2.65 1.5-.4 2.25-1.15 2.65-2.65Z" fill="currentColor" stroke="none" />
         </svg>
       )}
       {rank}위

@@ -1,16 +1,25 @@
-// S7. 첫 화면: 찾는 제품 종류를 그리드에서 고른다 (docs/06_slices.md, 05_decisions.md 4·8번)
+// S7. 첫 화면: 찾는 제품 종류를 골라 들어간다 (docs/06_slices.md, 05_decisions.md 4·8번)
 // 주소: /
-// 종류 4개를 세로형 칸에 아이콘과 함께 보여 준다. 제품 사진은 쓰지 않는다(05_decisions.md 8번).
-// 모양: 잼페이스처럼 아이콘을 가운데, 이름을 그 아래에 둔다(docs/07_design.md 9장).
-// 상태: ① 열린 종류 — 누르면 /c/[slug]로 간다 ② 닫힌 종류 — "준비 중", 누를 수 없다
+// 모양: 시안 A "한 줄 목록형"(2026-12-15 고름, /drafts/a). 반려생활처럼 화면 폭을 다 쓰는 가로 카드를 세로로 쌓는다.
+//       열린 종류를 "찾는 종류를 골라 주세요" 아래에, 준비 중인 종류를 "곧 열려요" 아래에 둔다. 제품 사진은 쓰지 않는다(8번).
+// 상태: ① 열린 종류 — 누르면 /c/[slug]로 간다 ② 닫힌 종류 — "준비 중", 누를 수 없다(시스템 회색)
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { CategoryIcon } from "./category-icon";
+import { Logo } from "./logo";
 import { MyListLink, ui } from "./ui";
 
+function Chevron() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
+      <path d="m9 18 6-6-6-6" />
+    </svg>
+  );
+}
+
 // 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
-async function CategoryGrid() {
+async function CategoryList() {
   const supabase = await createClient();
 
   // 공개 키로 읽는다: 종류는 누구나 읽을 수 있다(S1의 규칙). 닫힌 종류도 "준비 중"으로 보여야 한다.
@@ -23,38 +32,63 @@ async function CategoryGrid() {
     return <p className="text-red-600">종류를 불러오지 못했어요: {error.message}</p>;
   }
 
+  const open = (data ?? []).filter((c) => c.is_open);
+  const closed = (data ?? []).filter((c) => !c.is_open);
+
   return (
-    <ul className="grid grid-cols-2 gap-4">
-      {(data ?? []).map((category) => (
-        <li key={category.id}>
-          {category.is_open ? (
-            <Link
-              href={`/c/${category.slug}`}
-              className={`group flex h-44 flex-col items-center justify-center gap-3 rounded-[20px] border border-line bg-paper p-6 text-center ${ui.cardHover}`}
-            >
-              {/* 칸이 주색으로 바뀌면 아이콘 동그라미는 흰색으로 바꿔 묻히지 않게 한다 */}
-              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-coral text-ink transition group-hover:bg-paper group-active:bg-paper">
-                <CategoryIcon slug={category.slug} />
-              </span>
-              <span className="text-[20px] font-bold">{category.name}</span>
-            </Link>
-          ) : (
-            <div
-              aria-disabled="true"
-              className="flex h-44 flex-col items-center justify-center gap-3 rounded-[20px] border border-zinc-200 bg-zinc-50 p-6 text-center text-zinc-400"
-            >
-              <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-zinc-100">
-                <CategoryIcon slug={category.slug} />
-              </span>
-              <span>
-                <span className="block text-[20px] font-bold">{category.name}</span>
-                <span className="text-sm">준비 중</span>
-              </span>
-            </div>
-          )}
-        </li>
-      ))}
-    </ul>
+    <>
+      {open.length > 0 && (
+        <section aria-labelledby="open-title">
+          <h2 id="open-title" className="mb-4 text-[20px] font-bold">
+            찾는 종류를 골라 주세요
+          </h2>
+          <ul className="space-y-4">
+            {open.map((category) => (
+              <li key={category.id}>
+                <Link
+                  href={`/c/${category.slug}`}
+                  className={`group ${ui.card} ${ui.cardHover} flex items-center gap-4 text-ink`}
+                >
+                  {/* 아이콘 칸: 옅은 회색 동그라미 + 코랄 포인트. 카드가 주색으로 바뀌면 동그라미는 흰색으로 바꿔 포인트가 묻히지 않게 한다 */}
+                  <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[#F4F4F5] transition group-hover:bg-paper group-active:bg-paper">
+                    <CategoryIcon slug={category.slug} accent="fill-coral" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[20px] font-extrabold leading-snug">{category.name}</span>
+                    <span className="mt-1 block text-[14px] font-semibold">영상이 많이 고른 순서로 보기</span>
+                  </span>
+                  <Chevron />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {closed.length > 0 && (
+        <section aria-labelledby="soon-title" className={open.length > 0 ? "mt-10" : ""}>
+          <h2 id="soon-title" className="mb-4 text-[20px] font-bold">
+            곧 열려요
+          </h2>
+          <ul className="space-y-4">
+            {closed.map((category) => (
+              <li
+                key={category.id}
+                className="flex items-center gap-4 rounded-[20px] border border-[#E4E4E7] bg-[#F4F4F5] p-6 text-[#71717A]"
+              >
+                <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-paper">
+                  <CategoryIcon slug={category.slug} accent="fill-[#E4E4E7]" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[20px] font-bold leading-snug">{category.name}</span>
+                  <span className="mt-1 block text-[14px]">준비 중</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -62,18 +96,19 @@ export default function Home() {
   return (
     <main className={ui.page}>
       <div className="mt-2 flex items-center justify-between gap-3">
-        <h1 className={ui.title}>다이소 입소문템</h1>
+        {/* 서비스 로고(득템있소). 글자는 그림이라 h1 안에 숨은 이름 글자를 함께 둔다 */}
+        <h1>
+          <Logo />
+        </h1>
         {/* 버튼 칸 자체를 화면 가장자리 여백(24px) 안에 둔다 */}
         <MyListLink />
       </div>
-      {/* 제목 글자와 설명 사이를 16px로 둔다(제목 줄이 버튼 때문에 44px라 위아래 4px씩 남는다: 4 + 12 = 16) */}
-      <p className={`${ui.desc} !mt-3 mb-8`}>
+      {/* 로고와 설명 사이 16px(로고는 40px, 머리 줄은 44px라 위아래 2px씩 남는다: 2 + 14) */}
+      <p className="mb-10 mt-3.5 text-[14px] text-[#71717A]">
         유튜브 영상 여러 개가 공통으로 말한 다이소 제품을 모았어요.
-        <br />
-        찾는 제품 종류를 골라 주세요.
       </p>
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
-        <CategoryGrid />
+        <CategoryList />
       </Suspense>
     </main>
   );

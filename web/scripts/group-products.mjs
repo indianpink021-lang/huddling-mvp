@@ -14,10 +14,11 @@
 //
 // 비밀 키와 Gemini API 키는 .env.local 에서만 읽는다. 코드에 적지 않는다.
 
+import https from "node:https";
 import { createClient } from "@supabase/supabase-js";
 
 const MODEL = "gemini-3.8-flash"; // 05_decisions.md 2번: 글만 다루는 단계, 하루 20번
-const MAX_TRIES = 4;
+const MAX_TRIES = 2; // 하루 20번 한도라서 바쁠 때(503)만 한 번 더 묻는다
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const secretKey = process.env.SUPABASE_SECRET_KEY;
@@ -146,29 +147,61 @@ const responseSchema = {
   required: ["groups"],
 };
 
+// 답 기다리기: 기본 fetch는 5분 안에 답이 시작되지 않으면 끊는다(2026-12-16 선크림에서 여러 번 끊김).
+// 묶기는 언급을 한꺼번에 보내 답이 오래 걸릴 수 있어서, node:https로 10분까지 기다린다.
+const ANSWER_TIMEOUT_MS = 10 * 60 * 1000;
+function postJson(url, headers, body) {
+  return new Promise((resolve, reject) => {
+    const req = https.request(url, { method: "POST", headers }, (res) => {
+      let data = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => (data += chunk));
+      res.on("end", () => {
+        let json = {};
+        try {
+          json = JSON.parse(data);
+        } catch {
+          // 오류 페이지처럼 JSON이 아닌 답은 빈 값으로 둔다
+        }
+        resolve({ status: res.statusCode ?? 0, json });
+      });
+    });
+    req.setTimeout(ANSWER_TIMEOUT_MS, () => req.destroy(new Error("답이 10분 동안 오지 않았어요")));
+    req.on("error", reject);
+    req.end(body);
+  });
+}
+
+// 하루 20번 한도를 아끼려고(2026-12-16 고침)
+// - 바쁘다(503)는 답에만 한 번 더 묻는다(1분 뒤).
+// - 한도 초과(429)는 다시 묻지 않고 바로 멈춘다. 다시 물어도 한도만 더 쓴다.
+// - 시간 초과도 다시 묻지 않는다.
 async function askGemini() {
-  const body = {
+  const body = JSON.stringify({
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: { responseMimeType: "application/json", responseSchema, temperature: 0 },
-  };
+  });
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+  const headers = { "x-goog-api-key": geminiKey, "content-type": "application/json" };
   for (let attempt = 1; attempt <= MAX_TRIES; attempt++) {
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`,
-      {
-        method: "POST",
-        headers: { "x-goog-api-key": geminiKey, "content-type": "application/json" },
-        body: JSON.stringify(body),
-      },
-    );
-    const json = await res.json().catch(() => ({}));
-    if (res.ok) return { text: json.candidates?.[0]?.content?.parts?.[0]?.text ?? "" };
-    const busy = res.status === 503 || res.status === 429;
-    if (!busy || attempt === MAX_TRIES) {
-      return { error: `Gemini 오류 (${res.status}): ${json.error?.message ?? "알 수 없음"}` };
+    let res;
+    try {
+      res = await postJson(url, headers, body);
+    } catch (e) {
+      return { error: `Gemini에 묻지 못했어요: ${e.message}` };
     }
-    const wait = 15000 * attempt;
-    console.log(`Gemini가 바빠요(${res.status}). ${wait / 1000}초 뒤 다시 물어요.`);
-    await sleep(wait);
+    const { status, json } = res;
+    if (status >= 200 && status < 300) return { text: json.candidates?.[0]?.content?.parts?.[0]?.text ?? "" };
+    if (status === 429) {
+      return {
+        error: `Gemini 한도 초과 (429): ${json.error?.message ?? "알 수 없음"}\n  하루 한도(20번)를 다 썼을 수 있어요. 한국 시간 오후 4~5시쯤 한도가 다시 채워진 뒤 돌려 주세요.`,
+      };
+    }
+    if (status !== 503 || attempt === MAX_TRIES) {
+      return { error: `Gemini 오류 (${status}): ${json.error?.message ?? "알 수 없음"}` };
+    }
+    console.log("Gemini가 바빠요(503). 1분 뒤 한 번 더 물어요.");
+    await sleep(60000);
   }
   return { error: "Gemini 오류: 다시 물어도 답이 없어요" };
 }
