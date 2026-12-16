@@ -11,7 +11,7 @@ const pretendard = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "다이소 입소문템",
+  title: "득템있소",
   description: "여러 유튜브 영상에서 공통으로 말한 다이소 제품을 언급 영상 수와 함께 보여 줘요.",
 };
 
