@@ -25,6 +25,46 @@ export const ui = {
   badge: "rounded-full bg-zinc-100 px-3 py-1 text-sm font-semibold text-zinc-600",
 };
 
+// 빈 화면·찾을 수 없음·오류 화면: 카드 안에 제목(16px) + 안내(14px) + 보조 버튼 하나 (docs/07_design.md 9장)
+// 버튼은 링크(action) 또는 직접 넣은 것(children, 예: 오류 화면의 "다시 불러오기")을 쓴다.
+export function EmptyState({
+  title,
+  desc,
+  action,
+  children,
+}: {
+  title: string;
+  desc?: string;
+  action?: { href: string; label: string };
+  children?: React.ReactNode;
+}) {
+  return (
+    <div className={`${ui.card} text-center`}>
+      <p className="text-[16px] font-semibold">{title}</p>
+      {desc && <p className={`${ui.desc} mt-2`}>{desc}</p>}
+      {action && (
+        <Link href={action.href} className={`${ui.secondaryButton} mt-6`}>
+          {action.label}
+        </Link>
+      )}
+      {children}
+    </div>
+  );
+}
+
+// 불러오지 못했을 때: 오류 내용(영어)은 서버 기록에만 남기고 화면에는 쉬운 말만 보여 준다.
+// what은 조사까지 넣는다 (예: "제품을", "리스트를")
+export function LoadFailed({ what, error }: { what: string; error: { message: string } }) {
+  console.error(`${what} 불러오지 못했어요:`, error.message);
+  return (
+    <EmptyState
+      title={`${what} 불러오지 못했어요`}
+      desc="잠시 뒤 다시 열어 주세요."
+      action={{ href: "/", label: "첫 화면으로 가기" }}
+    />
+  );
+}
+
 // 언급 수: 숫자와 단위를 같은 크기(14px)로 붙여 쓴다. 숫자만 굵게.
 export function Count({ n, unit = "개 영상에서 언급" }: { n: number; unit?: string }) {
   return (

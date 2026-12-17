@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { BackButton, Count, ui } from "../ui";
+import { BackButton, Count, EmptyState, LoadFailed, ui } from "../ui";
 
 // 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
 async function SavedProducts() {
@@ -24,7 +24,7 @@ async function SavedProducts() {
       .eq("anon_id", anonId)
       .eq("active", true)
       .order("updated_at", { ascending: false });
-    if (error) return <p className="text-red-600">리스트를 불러오지 못했어요: {error.message}</p>;
+    if (error) return <LoadFailed what="리스트를" error={error} />;
     savedIds = (data ?? []).map((row) => Number(row.product_id));
   }
 
@@ -35,7 +35,7 @@ async function SavedProducts() {
       .from("public_product_detail")
       .select("product_id, display_name, video_count")
       .in("product_id", savedIds);
-    if (error) return <p className="text-red-600">리스트를 불러오지 못했어요: {error.message}</p>;
+    if (error) return <LoadFailed what="리스트를" error={error} />;
     // 최근에 저장한 순서를 지킨다
     const byId = new Map((data ?? []).map((p) => [Number(p.product_id), p]));
     products = savedIds.flatMap((id) => {
@@ -47,13 +47,11 @@ async function SavedProducts() {
   // ② 저장한 제품이 없음
   if (products.length === 0) {
     return (
-      <div className={`${ui.card} text-center`}>
-        <p className="text-[16px] font-semibold">아직 저장한 제품이 없어요</p>
-        <p className={`${ui.desc} mt-2`}>제품 화면에서 &lsquo;리스트에 저장하기&rsquo;를 누르면 여기에 모여요.</p>
-        <Link href="/" className={`${ui.secondaryButton} mt-6`}>
-          제품 보러 가기
-        </Link>
-      </div>
+      <EmptyState
+        title="아직 저장한 제품이 없어요"
+        desc="제품 화면에서 ‘리스트에 저장하기’를 누르면 여기에 모여요."
+        action={{ href: "/", label: "제품 보러 가기" }}
+      />
     );
   }
 

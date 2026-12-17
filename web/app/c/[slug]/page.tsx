@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { BackButton, Count, RankBadge, ui } from "../../ui";
+import { BackButton, Count, EmptyState, LoadFailed, RankBadge, ui } from "../../ui";
 
 const MAX_PRODUCTS = 10; // 05_decisions.md 7번
 
@@ -36,12 +36,16 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
     .eq("slug", slug)
     .maybeSingle();
 
-  if (categoryError) {
-    return <p className="text-red-600">종류를 불러오지 못했어요: {categoryError.message}</p>;
-  }
+  if (categoryError) return <LoadFailed what="종류를" error={categoryError} />;
   // ③ 닫혔거나 없는 종류
   if (!category || !category.is_open) {
-    return <p className="text-zinc-500">찾을 수 없는 종류예요.</p>;
+    return (
+      <EmptyState
+        title="찾을 수 없는 종류예요"
+        desc="아직 준비 중이거나 없는 종류예요. 열려 있는 다른 종류를 골라 주세요."
+        action={{ href: "/", label: "종류 고르러 가기" }}
+      />
+    );
   }
 
   // 공개 키로 읽는다: 공개용 보기만 (mentions·products 원래 표는 읽지 못한다)
@@ -62,12 +66,14 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
         영상 내용을 분석해 우리가 센 숫자예요. 유튜브가 제공한 숫자가 아니에요.
       </p>
       {error ? (
-        <p className="text-red-600">제품을 불러오지 못했어요: {error.message}</p>
+        <LoadFailed what="제품을" error={error} />
       ) : !products || products.length === 0 ? (
         // ② 열렸지만 제품이 없음
-        <p className={`${ui.card} text-center text-zinc-500`}>
-          아직 2개 이상의 영상에서 나온 제품이 없어요.
-        </p>
+        <EmptyState
+          title="아직 보여 드릴 제품이 없어요"
+          desc="영상 2개 이상에서 함께 나온 제품이 생기면 여기에 모여요."
+          action={{ href: "/", label: "다른 종류 보러 가기" }}
+        />
       ) : (
         // ① 제품이 있음
         <ol className="space-y-4">

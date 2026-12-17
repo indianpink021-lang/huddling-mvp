@@ -8,7 +8,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { CategoryIcon } from "./category-icon";
 import { Logo } from "./logo";
-import { MyListLink, ui } from "./ui";
+import { EmptyState, MyListLink, ui } from "./ui";
 
 function Chevron() {
   return (
@@ -29,7 +29,8 @@ async function CategoryList() {
     .order("sort_order");
 
   if (error) {
-    return <p className="text-red-600">종류를 불러오지 못했어요: {error.message}</p>;
+    console.error("종류를 불러오지 못했어요:", error.message);
+    return <EmptyState title="종류를 불러오지 못했어요" desc="잠시 뒤 다시 열어 주세요." />;
   }
 
   const open = (data ?? []).filter((c) => c.is_open);

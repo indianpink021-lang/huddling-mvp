@@ -14,7 +14,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { BuyButton } from "./buy-button";
 import { ReportButton } from "./report-button";
-import { BackButton, Count, ui } from "../../ui";
+import { BackButton, Count, EmptyState, LoadFailed, ui } from "../../ui";
 
 type Kind = "good" | "bad";
 const KIND_TITLE: Record<Kind, string> = {
@@ -57,7 +57,13 @@ function logProductOpen(anonId: string | null, productId: number, categoryId: nu
 }
 
 function NotFound() {
-  return <p className="text-zinc-500">찾을 수 없는 제품이에요.</p>;
+  return (
+    <EmptyState
+      title="찾을 수 없는 제품이에요"
+      desc="정보가 틀렸다는 알림이 많아 숨겼거나, 없는 제품이에요."
+      action={{ href: "/", label: "첫 화면으로 가기" }}
+    />
+  );
 }
 
 // 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
@@ -87,7 +93,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   ]);
 
   const error = detailResult.error ?? pointsResult.error ?? videosResult.error;
-  if (error) return <p className="text-red-600">제품을 불러오지 못했어요: {error.message}</p>;
+  if (error) return <LoadFailed what="제품을" error={error} />;
 
   const product = detailResult.data;
   // ③ 없거나 숨긴 제품 (닫힌 종류이거나 영상 2개 미만이어도 여기에 온다)
