@@ -11,6 +11,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { Count, EmptyState, LoadFailed, RankBadge, ui } from "../../ui";
 import { HistoryBackButton } from "../../back-button";
+import { SaveIconButton } from "./save-icon-button";
 
 const MAX_PRODUCTS = 10; // 05_decisions.md 7번
 
@@ -58,7 +59,24 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
     .order("latest_video_at", { ascending: false })
     .limit(MAX_PRODUCTS);
 
-  logCategoryOpen(readAnonId((await cookies()).get(ANON_COOKIE)?.value), category.id);
+  const anonId = readAnonId((await cookies()).get(ANON_COOKIE)?.value);
+  logCategoryOpen(anonId, category.id);
+
+  // 카드 저장 아이콘의 처음 상태: 이 기기가 저장한 제품 (서버가 비밀 키로 읽는다. 공개 키로는 읽을 수 없다)
+  const saved = new Set<number>();
+  if (anonId && products && products.length > 0) {
+    const { data: intents, error: intentError } = await createAdminClient()
+      .from("buy_intents")
+      .select("product_id")
+      .eq("anon_id", anonId)
+      .eq("active", true)
+      .in(
+        "product_id",
+        products.map((p) => p.product_id),
+      );
+    if (intentError) console.error("저장 상태를 불러오지 못했어요:", intentError.message);
+    for (const i of intents ?? []) saved.add(i.product_id);
+  }
 
   return (
     <>
@@ -79,7 +97,7 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
         // ① 제품이 있음
         <ol className="space-y-4">
           {products.map((product, index) => (
-            <li key={product.product_id}>
+            <li key={product.product_id} className="relative">
               <Link
                 href={`/p/${product.product_id}`}
                 className={`${ui.card} ${ui.cardHover} block text-ink active:scale-[0.99]`}
@@ -90,6 +108,14 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
                   <Count n={product.video_count} />
                 </span>
               </Link>
+              {/* 카드 안 링크 속에 버튼을 넣을 수 없어서, 카드 위에 따로 얹는다. 순위 배지와 같은 줄 오른쪽 끝이라 이름과 겹치지 않는다 */}
+              <div className="absolute right-3 top-3">
+                <SaveIconButton
+                  productId={product.product_id}
+                  productName={product.display_name}
+                  initialActive={saved.has(product.product_id)}
+                />
+              </div>
             </li>
           ))}
         </ol>

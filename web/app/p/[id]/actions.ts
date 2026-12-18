@@ -8,8 +8,12 @@ import { createClient } from "@/lib/supabase/server";
 
 export type BuyState = { active: boolean; error: boolean };
 
+// 어디서 눌렀나: 제품 화면의 "리스트에 저장하기" 또는 제품 목록 카드의 저장 아이콘(2026-12-18)
+// 행동 기록 detail: 제품 화면은 지금처럼 "on"/"off", 목록은 "on:list"/"off:list"
+export type BuyFrom = "product" | "list";
+
 // 화면이 "누름으로 바꿔 줘" 또는 "취소로 바꿔 줘"를 보낸다. 같은 요청이 두 번 와도 결과가 같다.
-export async function setBuyIntent(productId: number, prev: BuyState): Promise<BuyState> {
+export async function setBuyIntent(productId: number, prev: BuyState, from: BuyFrom = "product"): Promise<BuyState> {
   const next = !prev.active;
   const failed = { active: prev.active, error: true };
 
@@ -42,7 +46,7 @@ export async function setBuyIntent(productId: number, prev: BuyState): Promise<B
     kind: "buy_intent",
     category_id: product.category_id,
     product_id: productId,
-    detail: next ? "on" : "off",
+    detail: (next ? "on" : "off") + (from === "list" ? ":list" : ""),
   });
   if (eventError) console.error("행동 기록을 저장하지 못했어요:", eventError.message);
 
