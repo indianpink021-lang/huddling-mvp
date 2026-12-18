@@ -110,6 +110,12 @@ export default function Home() {
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
         <CategoryList />
       </Suspense>
+      {/* 맨 아래 작은 링크: 모으는 정보 안내 (/privacy) */}
+      <footer className="mt-16 pb-4 text-center">
+        <Link href="/privacy" className="text-[13px] text-zinc-500 underline underline-offset-2 hover:text-ink">
+          모으는 정보 안내
+        </Link>
+      </footer>
     </main>
   );
 }

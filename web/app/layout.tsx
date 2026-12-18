@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import "./globals.css";
 import { Suspense } from "react";
 import { NavTracker } from "./back-button";
+import { Analytics } from "./analytics";
 
 // 글꼴: Pretendard Variable (docs/07_design.md 5장). 앱 안의 파일을 쓴다(OFL 라이선스).
 const pretendard = localFont({
@@ -39,6 +40,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           <NavTracker />
         </Suspense>
         {children}
+        {/* GA4·클라리티: 번호 설정값이 있을 때만 넣는다 (app/analytics.tsx, /privacy) */}
+        <Analytics />
       </body>
     </html>
   );
