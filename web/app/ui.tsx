@@ -75,18 +75,39 @@ export function Count({ n, unit = "개 영상에서 언급" }: { n: number; unit
   );
 }
 
-// 뒤로 가기 아이콘 버튼: 44px 누르는 칸, 글자 대신 왼쪽 화살표. 화면 읽기 프로그램에는 label을 읽어 준다.
+// 뒤로 가기 아이콘 버튼의 모양: 44px 누르는 칸, 글자 대신 왼쪽 꺾쇠. 직전 화면으로 가는 버튼(back-button.tsx)도 같이 쓴다.
+export const backButtonClass =
+  "-ml-2.5 inline-flex size-11 items-center justify-center rounded-full text-ink transition hover:bg-zinc-100 active:bg-zinc-200";
+
+export function BackIcon() {
+  return (
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M15 18l-6-6 6-6" />
+    </svg>
+  );
+}
+
+// 정해진 곳으로 가는 뒤로 가기 (찾을 수 없는 화면처럼 '직전 화면'이 의미 없는 곳에 쓴다). 화면 읽기 프로그램에는 label을 읽어 준다.
 export function BackButton({ href, label }: { href: string; label: string }) {
   return (
+    <Link href={href} aria-label={label} title={label} className={`${backButtonClass} mb-4`}>
+      <BackIcon />
+    </Link>
+  );
+}
+
+// 첫 화면(종류 고르기)으로 가는 링크: 집 아이콘 + "첫 화면". 내 리스트 링크와 같은 모양 (2026-12-18 처음 본 사람 테스트)
+export function HomeLink({ className = "" }: { className?: string }) {
+  return (
     <Link
-      href={href}
-      aria-label={label}
-      title={label}
-      className="-ml-2.5 mb-4 inline-flex size-11 items-center justify-center rounded-full text-ink transition hover:bg-zinc-100 active:bg-zinc-200"
+      href="/start"
+      className={`inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-[14px] font-semibold text-ink transition hover:bg-zinc-100 active:bg-zinc-200 ${className}`}
     >
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M15 18l-6-6 6-6" />
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V9" />
       </svg>
+      첫 화면
     </Link>
   );
 }

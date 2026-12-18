@@ -9,7 +9,8 @@ import { Suspense } from "react";
 import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { BackButton, Count, EmptyState, LoadFailed, ui } from "../ui";
+import { Count, EmptyState, LoadFailed, ui } from "../ui";
+import { HistoryBackButton } from "../back-button";
 
 // 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
 async function SavedProducts() {
@@ -78,7 +79,9 @@ async function SavedProducts() {
 export default function ListPage() {
   return (
     <main className={ui.page}>
-      <BackButton href="/start" label="종류 고르기로 돌아가기" />
+      <div className="mb-4">
+        <HistoryBackButton fallback="/start" />
+      </div>
       <h1 className={ui.title}>내 리스트</h1>
       <p className={`${ui.desc} mb-8`}>이 기기에서 저장한 제품이에요. 최근에 저장한 순서로 보여요.</p>
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>

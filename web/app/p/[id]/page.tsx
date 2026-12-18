@@ -14,7 +14,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { BuyButton } from "./buy-button";
 import { ReportButton } from "./report-button";
-import { BackButton, Count, EmptyState, LoadFailed, ui } from "../../ui";
+import { Count, EmptyState, HomeLink, LoadFailed, ui } from "../../ui";
+import { HistoryBackButton } from "../../back-button";
 
 type Kind = "good" | "bad";
 const KIND_TITLE: Record<Kind, string> = {
@@ -258,7 +259,11 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 export default function ProductPage({ params }: PageProps<"/p/[id]">) {
   return (
     <main className={ui.page}>
-      <BackButton href="/start" label="종류 고르기로 돌아가기" />
+      {/* 뒤로 가기는 직전 화면(보통 제품 목록), 첫 화면은 오른쪽 링크로 따로 간다 (docs/07_design.md 12장) */}
+      <div className="mb-4 flex items-center justify-between">
+        <HistoryBackButton fallback="/start" />
+        <HomeLink className="-mr-3" />
+      </div>
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
         <ProductDetail params={params} />
       </Suspense>

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import { Suspense } from "react";
+import { NavTracker } from "./back-button";
 
 // 글꼴: Pretendard Variable (docs/07_design.md 5장). 앱 안의 파일을 쓴다(OFL 라이선스).
 const pretendard = localFont({
@@ -31,7 +33,13 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="ko" className={`${pretendard.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        {/* 뒤로 가기가 직전 화면으로 갈 수 있는지 알려고, 이 탭에서 앱 안을 옮겨 다녔는지 적어 둔다 */}
+        <Suspense fallback={null}>
+          <NavTracker />
+        </Suspense>
+        {children}
+      </body>
     </html>
   );
 }
