@@ -64,8 +64,10 @@ async function SavedProducts() {
       <ol className="space-y-4">
         {products.map((product) => (
           <li key={product.product_id}>
+            {/* prefetch: 누르기 전에 제품 화면 내용까지 미리 받아 둔다(바로 보이게) */}
             <Link
               href={`/p/${product.product_id}`}
+              prefetch={true}
               className={`${ui.card} ${ui.cardHover} block text-ink active:scale-[0.99]`}
             >
               <span className="block text-[20px] font-extrabold leading-snug">{product.display_name}</span>

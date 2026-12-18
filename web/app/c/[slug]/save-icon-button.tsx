@@ -5,6 +5,7 @@
 // - 상태: ① 안 저장(빈 북마크) ② 저장됨(코랄로 채운 북마크) ③ 저장 실패(원래대로 되돌리고 엑스 동그라미 토스트)
 // - 2차 테스트("반응속도가 느려서 성공했는지 알기 어려움"): 서버 답(2~3초)을 기다리지 않고
 //   누르자마자 아이콘과 토스트를 바꾼다. 서버가 실패를 알려 오면 그때 되돌린다.
+// - 저장 상태를 아직 읽는 중이면(loading) 빈 북마크로 보이고 누를 수 없다(잘못 뒤집지 않게).
 import { useRef, useState, useTransition } from "react";
 import { setBuyIntent } from "../../p/[id]/actions";
 import { useToast } from "../../toast";
@@ -13,10 +14,12 @@ export function SaveIconButton({
   productId,
   productName,
   initialActive,
+  loading = false,
 }: {
   productId: number;
   productName: string;
   initialActive: boolean;
+  loading?: boolean;
 }) {
   const [toast, showToast] = useToast();
   const [active, setActive] = useState(initialActive);
@@ -56,6 +59,7 @@ export function SaveIconButton({
       <button
         type="button"
         onClick={toggle}
+        disabled={loading}
         aria-pressed={active}
         aria-label={active ? `${productName} 리스트에서 빼기` : `${productName} 리스트에 저장하기`}
         title={active ? "리스트에서 빼기" : "리스트에 저장하기"}

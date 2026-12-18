@@ -5,7 +5,7 @@
 // 상태: ① 열린 종류 — 누르면 /c/[slug]로 간다 ② 닫힌 종류 — "준비 중", 누를 수 없다(시스템 회색)
 import Link from "next/link";
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { getCategories } from "@/lib/public-data";
 import { CategoryIcon } from "../category-icon";
 import { Logo } from "../logo";
 import { EmptyState, MyListLink, ui } from "../ui";
@@ -18,23 +18,20 @@ function Chevron() {
   );
 }
 
-// 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
+// 종류 목록은 모두에게 같아서 서버에 담아 둔 것을 쓴다(lib/public-data.ts, 최대 10분 늦게 반영).
+// 그래서 이 화면은 통째로 미리 만들어져, 홈 버튼을 누르면 바로 보인다.
 async function CategoryList() {
-  const supabase = await createClient();
-
   // 공개 키로 읽는다: 종류는 누구나 읽을 수 있다(S1의 규칙). 닫힌 종류도 "준비 중"으로 보여야 한다.
-  const { data, error } = await supabase
-    .from("categories")
-    .select("id, slug, name, is_open")
-    .order("sort_order");
-
-  if (error) {
-    console.error("종류를 불러오지 못했어요:", error.message);
+  let data;
+  try {
+    data = await getCategories();
+  } catch (error) {
+    console.error("종류를 불러오지 못했어요:", (error as Error).message);
     return <EmptyState title="종류를 불러오지 못했어요" desc="잠시 뒤 다시 열어 주세요." />;
   }
 
-  const open = (data ?? []).filter((c) => c.is_open);
-  const closed = (data ?? []).filter((c) => !c.is_open);
+  const open = data.filter((c) => c.is_open);
+  const closed = data.filter((c) => !c.is_open);
 
   return (
     <>
@@ -46,8 +43,10 @@ async function CategoryList() {
           <ul className="space-y-4">
             {open.map((category) => (
               <li key={category.id}>
+                {/* prefetch: 누르기 전에 제품 목록 내용까지 미리 받아 둔다(바로 보이게) */}
                 <Link
                   href={`/c/${category.slug}`}
+                  prefetch={true}
                   className={`group ${ui.card} ${ui.cardHover} flex items-center gap-4 text-ink`}
                 >
                   {/* 아이콘 칸: 옅은 회색 동그라미 + 코랄 포인트. 카드가 주색으로 바뀌면 동그라미는 흰색으로 바꿔 포인트가 묻히지 않게 한다 */}

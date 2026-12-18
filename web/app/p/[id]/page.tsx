@@ -7,11 +7,11 @@
 // 상태: ① 문장이 있음 ② 같은 말을 한 영상이 2개 이상인 문장이 없음(영상 목록은 보임) ③ 없거나 숨긴 제품
 import Image from "next/image";
 import { cookies } from "next/headers";
-import { after } from "next/server";
-import { Suspense } from "react";
+import { after, connection } from "next/server";
+import { Suspense, cache } from "react";
 import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
+import { getProductDetail } from "@/lib/public-data";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import { BuyButton } from "./buy-button";
 import { ReportButton } from "./report-button";
 import { Count, EmptyState, HomeLink, LoadFailed, ui } from "../../ui";
@@ -46,15 +46,45 @@ const sceneLabel = (seconds: number | null) =>
 const formatDate = (iso: string) =>
   new Date(iso).toLocaleDateString("ko-KR", { timeZone: "Asia/Seoul" });
 
-// 행동 기록 "제품 화면을 열었다"를 화면을 보낸 뒤에 저장한다(화면이 늦어지지 않게).
-function logProductOpen(anonId: string | null, productId: number, categoryId: number) {
-  if (!anonId) return;
-  after(async () => {
-    const { error } = await createAdminClient()
-      .from("events")
-      .insert({ anon_id: anonId, kind: "product_open", product_id: productId, category_id: categoryId });
-    if (error) console.error("행동 기록을 저장하지 못했어요:", error.message);
-  });
+// ── 기기마다 다른 것: 담아 두지 않고 화면을 열 때마다 읽는다 ──
+// 미리 받기(prefetch)에는 들어가지 않아서, 실제로 화면을 열었을 때만 읽고 기록한다.
+
+// 이 기기의 익명 번호 (쿠키)
+const getAnonId = cache(async () => readAnonId((await cookies()).get(ANON_COOKIE)?.value));
+
+// "리스트에 저장하기"·"정보가 틀렸어요" 처음 상태: 이 기기의 익명 번호로 서버가 비밀 키로 읽는다(공개 키로는 읽을 수 없다)
+// 다른 사람의 신고 수는 읽지 않는다. 두 버튼이 각각 부르지만 한 번만 읽는다.
+const getMyState = cache(async (productId: number) => {
+  const anonId = await getAnonId();
+  if (!anonId) return { buyActive: false, reported: false };
+  const admin = createAdminClient();
+  const [{ data: intent }, { data: report }] = await Promise.all([
+    admin.from("buy_intents").select("active").eq("anon_id", anonId).eq("product_id", productId).maybeSingle(),
+    admin.from("reports").select("anon_id").eq("anon_id", anonId).eq("product_id", productId).maybeSingle(),
+  ]);
+  return { buyActive: intent?.active ?? false, reported: report !== null };
+});
+
+// 저장 버튼 + 행동 기록 "제품 화면을 열었다"(화면을 보낸 뒤에 저장한다)
+async function BuyArea({ productId, categoryId }: { productId: number; categoryId: number }) {
+  // 실제로 화면을 열 때만 돈다. 미리 받기(prefetch)·미리 만들기에서는 돌지 않아 기록이 잘못 남지 않는다
+  await connection();
+  const anonId = await getAnonId();
+  if (anonId) {
+    after(async () => {
+      const { error } = await createAdminClient()
+        .from("events")
+        .insert({ anon_id: anonId, kind: "product_open", product_id: productId, category_id: categoryId });
+      if (error) console.error("행동 기록을 저장하지 못했어요:", error.message);
+    });
+  }
+  const { buyActive } = await getMyState(productId);
+  return <BuyButton productId={productId} initialActive={buyActive} />;
+}
+
+async function ReportArea({ productId }: { productId: number }) {
+  const { reported } = await getMyState(productId);
+  return <ReportButton productId={productId} initialReported={reported} />;
 }
 
 function NotFound() {
@@ -67,71 +97,30 @@ function NotFound() {
   );
 }
 
-// 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
+// 제품 내용은 모두에게 같아서 서버에 담아 둔 것을 쓴다(lib/public-data.ts, 최대 10분 늦게 반영).
+// 제품 목록 링크가 미리 받아 두므로 누르면 바로 보인다. 버튼 상태와 행동 기록만 열 때 따로 읽는다.
 async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^\d+$/.test(id)) return <NotFound />;
   const productId = Number(id);
 
   // 공개 키로 읽는다: 공개용 보기 2개와 문장 표만 (AI 원래 답은 읽지 못한다)
-  const supabase = await createClient();
-  const [detailResult, pointsResult, videosResult] = await Promise.all([
-    supabase
-      .from("public_product_detail")
-      .select("product_id, category_id, display_name, video_count")
-      .eq("product_id", productId)
-      .maybeSingle(),
-    supabase
-      .from("product_points")
-      .select("id, kind, sentence, position, product_point_videos(count)")
-      .eq("product_id", productId)
-      .order("position"),
-    supabase
-      .from("public_product_videos")
-      .select("video_id, title, channel_title, thumbnail_url, published_at, start_seconds")
-      .eq("product_id", productId)
-      .order("published_at", { ascending: false }),
-  ]);
+  let data;
+  try {
+    data = await getProductDetail(productId);
+  } catch (error) {
+    return <LoadFailed what="제품을" error={error as Error} />;
+  }
 
-  const error = detailResult.error ?? pointsResult.error ?? videosResult.error;
-  if (error) return <LoadFailed what="제품을" error={error} />;
-
-  const product = detailResult.data;
+  const product = data.product;
   // ③ 없거나 숨긴 제품 (닫힌 종류이거나 영상 2개 미만이어도 여기에 온다)
   if (!product) return <NotFound />;
 
-  const anonId = readAnonId((await cookies()).get(ANON_COOKIE)?.value);
-  logProductOpen(anonId, product.product_id, product.category_id);
-
-  // "사 볼래요" 처음 상태: 이 기기의 익명 번호로 서버가 비밀 키로 읽는다(공개 키로는 읽을 수 없다)
-  // "정보가 틀렸어요" 처음 상태도 같은 방법으로 읽는다(다른 사람의 신고 수는 읽지 않는다)
-  let buyActive = false;
-  let reported = false;
-  if (anonId) {
-    const admin = createAdminClient();
-    const [{ data: intent }, { data: report }] = await Promise.all([
-      admin
-        .from("buy_intents")
-        .select("active")
-        .eq("anon_id", anonId)
-        .eq("product_id", product.product_id)
-        .maybeSingle(),
-      admin
-        .from("reports")
-        .select("anon_id")
-        .eq("anon_id", anonId)
-        .eq("product_id", product.product_id)
-        .maybeSingle(),
-    ]);
-    buyActive = intent?.active ?? false;
-    reported = report !== null;
-  }
-
   // 문장마다 그 말을 한 영상 수. 2개 이상인 문장만 보여 준다(05_decisions.md 7번).
-  const points = (pointsResult.data ?? [])
+  const points = data.points
     .map((p) => ({ ...p, videoCount: p.product_point_videos[0]?.count ?? 0 }))
     .filter((p) => p.videoCount >= 2);
-  const videos = videosResult.data ?? [];
+  const videos = data.videos;
 
   return (
     <>
@@ -241,11 +230,26 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
         >
           다이소몰에서 성분 보기 ↗
         </a>
-        <BuyButton productId={product.product_id} initialActive={buyActive} />
+        {/* 저장 상태를 읽는 동안은 같은 모양의 버튼을 누를 수 없게 보여 준다 */}
+        <Suspense
+          fallback={
+            <button type="button" disabled className={ui.primaryButton}>
+              리스트에 저장하기
+            </button>
+          }
+        >
+          <BuyArea productId={product.product_id} categoryId={product.category_id} />
+        </Suspense>
       </section>
 
       <section className="mt-10">
-        <ReportButton productId={product.product_id} initialReported={reported} />
+        <Suspense
+          fallback={
+            <p className="py-3 text-center text-sm text-zinc-400 underline underline-offset-2">정보가 틀렸어요</p>
+          }
+        >
+          <ReportArea productId={product.product_id} />
+        </Suspense>
       </section>
 
       {/* 안내 상자: 화면 맨 아래, 테두리 없이 옅은 회색 바탕만 (docs/07_design.md 8장) */}

@@ -2,7 +2,9 @@
 // S11. "사 볼래요"를 누르거나 취소한다 (docs/06_slices.md, 05_decisions.md 10·12번)
 // 서버 함수는 화면을 거치지 않고도 불릴 수 있으므로, 익명 번호와 공개된 제품인지를 여기서 다시 확인한다.
 import { cookies } from "next/headers";
+import { revalidateTag } from "next/cache";
 import { after } from "next/server";
+import { PUBLIC_TAG } from "@/lib/public-data";
 import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -113,6 +115,9 @@ export async function reportProduct(productId: number, prev: ReportState): Promi
       .eq("id", productId)
       .is("hidden_at", null);
     if (hideError) console.error("제품을 숨기지 못했어요:", hideError.message);
+    // 서버에 담아 둔 제품 목록·제품 내용을 낡은 것으로 표시해, 숨긴 제품이 곧바로 빠지게 한다(lib/public-data.ts).
+    // "max": 바로 다음 요청이 새로 읽기를 시작하고, 그 뒤부터는 숨긴 제품이 보이지 않는다. 지금 보고 있는 화면은 그대로 둔다.
+    else revalidateTag(PUBLIC_TAG, "max");
   }
 
   return { reported: true, error: false };
