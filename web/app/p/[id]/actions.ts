@@ -2,6 +2,7 @@
 // S11. "사 볼래요"를 누르거나 취소한다 (docs/06_slices.md, 05_decisions.md 10·12번)
 // 서버 함수는 화면을 거치지 않고도 불릴 수 있으므로, 익명 번호와 공개된 제품인지를 여기서 다시 확인한다.
 import { cookies } from "next/headers";
+import { after } from "next/server";
 import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -40,15 +41,17 @@ export async function setBuyIntent(productId: number, prev: BuyState, from: BuyF
     return failed;
   }
 
-  // 행동 기록 "사 볼래요를 누르거나 취소했다"
-  const { error: eventError } = await admin.from("events").insert({
-    anon_id: anonId,
-    kind: "buy_intent",
-    category_id: product.category_id,
-    product_id: productId,
-    detail: (next ? "on" : "off") + (from === "list" ? ":list" : ""),
+  // 행동 기록 "사 볼래요를 누르거나 취소했다": 답을 보낸 뒤에 적는다(누른 사람이 기다리지 않게, 2026-12-18 2차 테스트)
+  after(async () => {
+    const { error: eventError } = await admin.from("events").insert({
+      anon_id: anonId,
+      kind: "buy_intent",
+      category_id: product.category_id,
+      product_id: productId,
+      detail: (next ? "on" : "off") + (from === "list" ? ":list" : ""),
+    });
+    if (eventError) console.error("행동 기록을 저장하지 못했어요:", eventError.message);
   });
-  if (eventError) console.error("행동 기록을 저장하지 못했어요:", eventError.message);
 
   return { active: next, error: false };
 }
