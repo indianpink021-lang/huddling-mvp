@@ -53,7 +53,7 @@ const features = [
       from: "/landing/4-save-before.png",
       to: "/landing/5-save-after.png",
       tap: taps.save,
-      toast: "✓ 리스트에 저장했어요",
+      toast: "리스트에 저장했어요",
     },
   },
 ];

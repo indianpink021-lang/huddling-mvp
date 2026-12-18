@@ -22,8 +22,8 @@ export function SaveIconButton({
       const next = await setBuyIntent(productId, prev, "list");
       // 실패도 토스트로 알린다(아이콘 옆에 글자를 둘 자리가 없어서)
       // 저장했을 때만 토스트 오른쪽에 "내 리스트 보기"를 둔다(제품 화면의 보조 버튼과 같은 역할)
-      if (next.error) showToast("잠시 뒤 다시 눌러 주세요");
-      else if (next.active) showToast("✓ 리스트에 저장했어요", { href: "/list", label: "내 리스트 보기" });
+      if (next.error) showToast("잠시 뒤 다시 눌러 주세요", "error");
+      else if (next.active) showToast("리스트에 저장했어요", "success", { href: "/list", label: "내 리스트 보기" });
       else showToast("리스트에서 뺐어요");
       return next;
     },

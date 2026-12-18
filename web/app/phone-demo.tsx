@@ -7,6 +7,7 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import styles from "./phone-demo.module.css";
+import { CircleCheckIcon } from "./toast";
 
 const SCREEN_W = 375; // 캡처한 화면 폭
 const SCREEN_H = 541; // 812px 화면의 위 2/3
@@ -92,7 +93,8 @@ export function PhoneDemo({
             )}
             {toast && (
               <div className={`absolute inset-x-6 bottom-6 ${styles.toast}`}>
-                <div className="flex h-12 items-center rounded-2xl bg-ink px-5 text-[15px] font-semibold text-on-brand shadow-lg">
+                <div className="flex h-12 items-center gap-2 rounded-2xl bg-ink px-5 text-[15px] font-semibold text-on-brand shadow-lg">
+                  <CircleCheckIcon />
                   {toast}
                 </div>
               </div>

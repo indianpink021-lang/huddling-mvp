@@ -1,6 +1,6 @@
 "use client";
 // S12. "정보가 틀렸어요" 버튼 (05_decisions.md 11번). 이유는 묻지 않는다.
-// 상태: ① 아직 안 누름(작은 밑줄 글자) ② 이미 누름(회색 글자, 다시 누를 수 없음) ③ 저장 실패
+// 상태: ① 아직 안 누름(작은 밑줄 글자) ② 이미 누름(회색 글자, 다시 누를 수 없음) ③ 저장 실패(엑스 동그라미 토스트)
 // 예외: 보조 버튼은 테두리가 규칙이지만, 이 버튼은 실수 신고를 줄이려고 작은 글자로 둔다(docs/07_design.md 8장).
 // 결과는 아래 토스트 "알려 주셔서 고마워요"로 알린다(docs/07_design.md 9장).
 import { useActionState } from "react";
@@ -12,7 +12,9 @@ export function ReportButton({ productId, initialReported }: { productId: number
   const [state, action, pending] = useActionState<ReportState>(
     async (prev) => {
       const next = await reportProduct(productId, prev);
-      if (next.reported && !next.error) showToast("알려 주셔서 고마워요");
+      // 성공·실패 모두 아래 토스트로 알린다(실패는 엑스 동그라미, docs/07_design.md 8장)
+      if (next.error) showToast("잠시 뒤 다시 눌러 주세요", "error");
+      else if (next.reported) showToast("알려 주셔서 고마워요");
       return next;
     },
     { reported: initialReported, error: false },
@@ -31,7 +33,6 @@ export function ReportButton({ productId, initialReported }: { productId: number
           {pending ? "보내는 중…" : "정보가 틀렸어요"}
         </button>
       )}
-      {state.error && <p className="mt-2 text-center text-sm text-red-600">잠시 뒤 다시 눌러 주세요.</p>}
       {toast}
     </form>
   );
