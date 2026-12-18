@@ -9,7 +9,7 @@ import { Suspense } from "react";
 import { ANON_COOKIE, readAnonId } from "@/lib/anon-id";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
-import { Count, EmptyState, LoadFailed, RankBadge, ui } from "../../ui";
+import { Count, EmptyState, HomeLink, LoadFailed, RankBadge, ui } from "../../ui";
 import { HistoryBackButton } from "../../back-button";
 import { SaveIconButton } from "./save-icon-button";
 
@@ -127,8 +127,10 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
 export default function CategoryPage({ params }: PageProps<"/c/[slug]">) {
   return (
     <main className={ui.page}>
-      <div className="mb-4">
+      {/* 첫 화면(/start)이 아닌 화면에는 늘 "첫 화면" 링크를 둔다 (docs/07_design.md 8장) */}
+      <div className="mb-4 flex items-center justify-between">
         <HistoryBackButton fallback="/start" />
+        <HomeLink className="-mr-3" />
       </div>
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
         <CategoryProducts params={params} />
