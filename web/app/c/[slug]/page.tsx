@@ -43,7 +43,7 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
       <EmptyState
         title="찾을 수 없는 종류예요"
         desc="아직 준비 중이거나 없는 종류예요. 열려 있는 다른 종류를 골라 주세요."
-        action={{ href: "/", label: "종류 고르러 가기" }}
+        action={{ href: "/start", label: "종류 고르러 가기" }}
       />
     );
   }
@@ -72,7 +72,7 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
         <EmptyState
           title="아직 보여 드릴 제품이 없어요"
           desc="영상 2개 이상에서 함께 나온 제품이 생기면 여기에 모여요."
-          action={{ href: "/", label: "다른 종류 보러 가기" }}
+          action={{ href: "/start", label: "다른 종류 보러 가기" }}
         />
       ) : (
         // ① 제품이 있음
@@ -100,7 +100,7 @@ async function CategoryProducts({ params }: { params: Promise<{ slug: string }> 
 export default function CategoryPage({ params }: PageProps<"/c/[slug]">) {
   return (
     <main className={ui.page}>
-      <BackButton href="/" label="종류 고르기로 돌아가기" />
+      <BackButton href="/start" label="종류 고르기로 돌아가기" />
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
         <CategoryProducts params={params} />
       </Suspense>

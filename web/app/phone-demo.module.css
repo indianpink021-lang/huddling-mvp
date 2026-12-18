@@ -1,0 +1,99 @@
+/* 랜딩 아이폰 목업의 움직임 (docs/07_design.md 9장 "랜딩")
+   한 바퀴 5초: 첫 화면 → 누르기(0.3초) → 화면 바뀜(0.3초) → 결과 → 처음으로.
+   - 화면에 보일 때만 재생한다(.play). 안 보이면 멈춘다.
+   - 움직임 줄이기 설정이면 움직이지 않고, 결과 화면 한 장만 보인다(아래 기본값). */
+
+.tap,
+.next,
+.toast {
+  animation-duration: 5s;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-out;
+  animation-play-state: paused;
+}
+
+.play .tap,
+.play .next,
+.play .toast {
+  animation-play-state: running;
+}
+
+/* 기본값 = 결과 화면 (움직임 줄이기일 때 보이는 한 장) */
+.tap {
+  opacity: 0;
+}
+.next {
+  opacity: 1;
+}
+.toast {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tap {
+    animation-name: tap;
+  }
+  .next {
+    animation-name: next;
+  }
+  .toast {
+    animation-name: toast;
+  }
+}
+
+/* 1.2초에 손가락이 닿고 1.5초에 눌린다 (0.3초) */
+@keyframes tap {
+  0%,
+  24% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.3);
+  }
+  27% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+  36%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.85);
+  }
+}
+
+/* 1.5초에 다음 화면이 0.3초 동안 나타나고, 4.4초에 0.3초 동안 사라진다 */
+@keyframes next {
+  0%,
+  30% {
+    opacity: 0;
+  }
+  36%,
+  88% {
+    opacity: 1;
+  }
+  94%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 1.9초에 토스트가 0.3초 동안 올라오고, 4.1초에 사라진다 */
+@keyframes toast {
+  0%,
+  38% {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  44%,
+  82% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  88%,
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+}

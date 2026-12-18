@@ -10,9 +10,22 @@ const pretendard = localFont({
   display: "swap",
 });
 
+const description = "여러 유튜브 영상이 함께 추천한 다이소 화장품을, 언급한 영상 수 순서로 모아 보여 줘요. 로그인 없이 바로 볼 수 있어요.";
+
+// 링크를 공유할 때 보이는 제목·설명·미리보기 이미지(public/og.png, 1200x630)
 export const metadata: Metadata = {
+  metadataBase: new URL("https://huddling-mvp-neon.vercel.app"),
   title: "득템있소",
-  description: "여러 유튜브 영상에서 공통으로 말한 다이소 제품을 언급 영상 수와 함께 보여 줘요.",
+  description,
+  openGraph: {
+    title: "득템있소 · 유튜브 영상이 많이 고른 다이소 화장품",
+    description,
+    siteName: "득템있소",
+    locale: "ko_KR",
+    type: "website",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "득템있소: 영상이 많이 고른 다이소 화장품" }],
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

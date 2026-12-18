@@ -50,7 +50,7 @@ async function SavedProducts() {
       <EmptyState
         title="아직 저장한 제품이 없어요"
         desc="제품 화면에서 ‘리스트에 저장하기’를 누르면 여기에 모여요."
-        action={{ href: "/", label: "제품 보러 가기" }}
+        action={{ href: "/start", label: "제품 보러 가기" }}
       />
     );
   }
@@ -78,7 +78,7 @@ async function SavedProducts() {
 export default function ListPage() {
   return (
     <main className={ui.page}>
-      <BackButton href="/" label="종류 고르기로 돌아가기" />
+      <BackButton href="/start" label="종류 고르기로 돌아가기" />
       <h1 className={ui.title}>내 리스트</h1>
       <p className={`${ui.desc} mb-8`}>이 기기에서 저장한 제품이에요. 최근에 저장한 순서로 보여요.</p>
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>

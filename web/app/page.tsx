@@ -1,116 +1,130 @@
-// S7. 첫 화면: 찾는 제품 종류를 골라 들어간다 (docs/06_slices.md, 05_decisions.md 4·8번)
-// 주소: /
-// 모양: 시안 A "한 줄 목록형"(2026-12-15 고름, /drafts/a). 반려생활처럼 화면 폭을 다 쓰는 가로 카드를 세로로 쌓는다.
-//       열린 종류를 "찾는 종류를 골라 주세요" 아래에, 준비 중인 종류를 "곧 열려요" 아래에 둔다. 제품 사진은 쓰지 않는다(8번).
-// 상태: ① 열린 종류 — 누르면 /c/[slug]로 간다 ② 닫힌 종류 — "준비 중", 누를 수 없다(시스템 회색)
+// 랜딩: 처음 들어온 사람에게 서비스를 한눈에 보여 주고 "시작하기"로 종류 고르기(/start)에 보낸다
+// 주소: / (2026-12-18. 종류 고르기는 /start로 옮김)
+// 구성: 첫 화면(이름 · 누구를 위한 것인지 · 무슨 서비스인지 · 시작하기) → 핵심 기능 3개 → 시작하기 한 번 더
+// - 기능 순서는 docs/06_slices.md 구매자 핵심 흐름(S7 종류 고르기 → S8·S9 제품 보기 → S11 리스트에 저장)
+// - 로그인 없이 보이고, 이메일 같은 개인정보는 받지 않는다. DB를 읽지 않는 고정 화면이다.
+// - 주색(brand·coral)은 버튼과 목업 속 선택·완료(저장됨 ✓)에만 쓴다(docs/07_design.md).
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
-import { CategoryIcon } from "./category-icon";
-import { Logo } from "./logo";
-import { EmptyState, MyListLink, ui } from "./ui";
+import { LogoSymbol, LogoWordmark } from "./logo";
+import { PhoneDemo } from "./phone-demo";
+import { ui } from "./ui";
+import taps from "../public/landing/taps.json";
 
-function Chevron() {
+export const metadata: Metadata = {
+  title: "득템있소 · 유튜브 영상이 많이 고른 다이소 화장품",
+};
+
+const features = [
+  {
+    who: "영상 훑을 시간이 없는 분",
+    title: "찾는 종류만 고르면 돼요",
+    desc: [
+      "수분크림, 선크림처럼 찾는 종류를 누르세요.",
+      "유튜브 영상을 하나씩 훑지 않아도 돼요.",
+    ],
+    demo: {
+      from: "/landing/1-start.png",
+      to: "/landing/2-list.png",
+      tap: taps.pick,
+    },
+  },
+  {
+    who: "뭘 살지 고민인 분",
+    title: "영상이 많이 고른 순서로 봐요",
+    desc: [
+      "여러 영상에서 함께 나온 제품만 모았어요.",
+      "영상에서 좋다고 한 점과 아쉽다고 한 점도 보여요.",
+    ],
+    demo: {
+      from: "/landing/2-list.png",
+      to: "/landing/3-product.png",
+      tap: taps.product,
+    },
+  },
+  {
+    who: "다이소 가기 전에 챙기는 분",
+    title: "마음에 들면 리스트에 저장해요",
+    desc: [
+      "저장한 제품은 내 리스트에 모여요.",
+      "로그인 없이 이 기기에서 바로 쓸 수 있어요.",
+    ],
+    demo: {
+      from: "/landing/4-save-before.png",
+      to: "/landing/5-save-after.png",
+      tap: taps.save,
+      toast: "✓ 리스트에 저장했어요",
+    },
+  },
+];
+
+function StartButton() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="shrink-0">
-      <path d="m9 18 6-6-6-6" />
-    </svg>
+    <Link href="/start" className={`${ui.primaryButton} md:max-w-xs`}>
+      시작하기
+    </Link>
   );
 }
 
-// 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
-async function CategoryList() {
-  const supabase = await createClient();
-
-  // 공개 키로 읽는다: 종류는 누구나 읽을 수 있다(S1의 규칙). 닫힌 종류도 "준비 중"으로 보여야 한다.
-  const { data, error } = await supabase
-    .from("categories")
-    .select("id, slug, name, is_open")
-    .order("sort_order");
-
-  if (error) {
-    console.error("종류를 불러오지 못했어요:", error.message);
-    return <EmptyState title="종류를 불러오지 못했어요" desc="잠시 뒤 다시 열어 주세요." />;
-  }
-
-  const open = (data ?? []).filter((c) => c.is_open);
-  const closed = (data ?? []).filter((c) => !c.is_open);
-
+export default function Landing() {
   return (
-    <>
-      {open.length > 0 && (
-        <section aria-labelledby="open-title">
-          <h2 id="open-title" className="mb-4 text-[20px] font-bold">
-            찾는 종류를 골라 주세요
-          </h2>
-          <ul className="space-y-4">
-            {open.map((category) => (
-              <li key={category.id}>
-                <Link
-                  href={`/c/${category.slug}`}
-                  className={`group ${ui.card} ${ui.cardHover} flex items-center gap-4 text-ink`}
-                >
-                  {/* 아이콘 칸: 옅은 회색 동그라미 + 코랄 포인트. 카드가 주색으로 바뀌면 동그라미는 흰색으로 바꿔 포인트가 묻히지 않게 한다 */}
-                  <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[#F4F4F5] transition group-hover:bg-paper group-active:bg-paper">
-                    <CategoryIcon slug={category.slug} accent="fill-coral" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-[20px] font-extrabold leading-snug">{category.name}</span>
-                    <span className="mt-1 block text-[14px] font-semibold">영상이 많이 고른 순서로 보기</span>
-                  </span>
-                  <Chevron />
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+    <main className="mx-auto w-full max-w-5xl px-6 pb-16">
+      {/* 첫 화면 */}
+      <section className="grid items-center gap-10 py-10 md:grid-cols-2 md:py-20">
+        <div>
+          <h1 className="flex items-center gap-3">
+            <LogoSymbol size={56} />
+            <LogoWordmark height={36} />
+            <span className="sr-only">득템있소</span>
+          </h1>
+          <p className="mt-10 text-[14px] font-semibold text-zinc-600">
+            유튜브로 다이소 화장품을 고르는 분께
+          </p>
+          <p className="mt-2 max-w-xl text-[24px] font-extrabold leading-snug tracking-tight">
+            여러 유튜브 영상이 함께 추천한 다이소 제품을, 언급한 영상 수 순서로
+            모아 보여 줘요.
+          </p>
+          <div className="mt-10">
+            <StartButton />
+          </div>
+        </div>
+        {/* 들어오자마자 '제품 순위를 보여 주는 곳'이 보이게, 순위 목록 화면 한 장(움직이지 않음) */}
+        <PhoneDemo from="/landing/2-list.png" short />
+      </section>
 
-      {closed.length > 0 && (
-        <section aria-labelledby="soon-title" className={open.length > 0 ? "mt-10" : ""}>
-          <h2 id="soon-title" className="mb-4 text-[20px] font-bold">
-            곧 열려요
-          </h2>
-          <ul className="space-y-4">
-            {closed.map((category) => (
-              <li
-                key={category.id}
-                className="flex items-center gap-4 rounded-[20px] border border-[#E4E4E7] bg-[#F4F4F5] p-6 text-[#71717A]"
-              >
-                <span className="flex size-16 shrink-0 items-center justify-center rounded-full bg-paper">
-                  <CategoryIcon slug={category.slug} accent="fill-[#E4E4E7]" />
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[20px] font-bold leading-snug">{category.name}</span>
-                  <span className="mt-1 block text-[14px]">준비 중</span>
-                </span>
-              </li>
-            ))}
-          </ul>
+      {/* 핵심 기능 3개: PC는 글 왼쪽 · 목업 오른쪽, 휴대폰은 위아래 */}
+      {features.map((f, i) => (
+        <section
+          key={f.title}
+          aria-labelledby={`feature-${i}`}
+          className="grid items-center gap-10 py-10 md:grid-cols-2 md:py-20"
+        >
+          <div>
+            <span className={ui.badge}>{f.who}</span>
+            <h2
+              id={`feature-${i}`}
+              className="mt-4 text-[24px] font-extrabold tracking-tight"
+            >
+              {f.title}
+            </h2>
+            <p className="mt-2 text-[16px] leading-relaxed text-zinc-600">
+              {f.desc[0]}
+              <br />
+              {f.desc[1]}
+            </p>
+          </div>
+          <PhoneDemo {...f.demo} />
         </section>
-      )}
-    </>
-  );
-}
+      ))}
 
-export default function Home() {
-  return (
-    <main className={ui.page}>
-      <div className="mt-2 flex items-center justify-between gap-3">
-        {/* 서비스 로고(득템있소). 글자는 그림이라 h1 안에 숨은 이름 글자를 함께 둔다 */}
-        <h1>
-          <Logo />
-        </h1>
-        {/* 버튼 칸 자체를 화면 가장자리 여백(24px) 안에 둔다 */}
-        <MyListLink />
-      </div>
-      {/* 로고와 설명 사이 16px(로고는 40px, 머리 줄은 44px라 위아래 2px씩 남는다: 2 + 14) */}
-      <p className="mb-10 mt-3.5 text-[14px] text-[#71717A]">
-        유튜브 영상 여러 개가 공통으로 말한 다이소 제품을 모았어요.
-      </p>
-      <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
-        <CategoryList />
-      </Suspense>
+      {/* 맨 아래: 시작하기 한 번 더 */}
+      <section aria-labelledby="cta" className="py-10 md:py-20">
+        <h2 id="cta" className="text-[24px] font-extrabold tracking-tight">
+          찾는 종류부터 골라 보세요
+        </h2>
+        <p className={`${ui.desc} mb-10`}>로그인 없이 바로 볼 수 있어요.</p>
+        <StartButton />
+      </section>
     </main>
   );
 }

@@ -5,11 +5,11 @@ import { BackButton, EmptyState, ui } from "./ui";
 export default function NotFound() {
   return (
     <main className={ui.page}>
-      <BackButton href="/" label="첫 화면으로 돌아가기" />
+      <BackButton href="/start" label="첫 화면으로 돌아가기" />
       <EmptyState
         title="찾을 수 없는 화면이에요"
         desc="주소가 바뀌었거나 없는 화면이에요."
-        action={{ href: "/", label: "첫 화면으로 가기" }}
+        action={{ href: "/start", label: "첫 화면으로 가기" }}
       />
     </main>
   );

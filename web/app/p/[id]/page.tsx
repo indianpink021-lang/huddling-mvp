@@ -61,7 +61,7 @@ function NotFound() {
     <EmptyState
       title="찾을 수 없는 제품이에요"
       desc="정보가 틀렸다는 알림이 많아 숨겼거나, 없는 제품이에요."
-      action={{ href: "/", label: "첫 화면으로 가기" }}
+      action={{ href: "/start", label: "첫 화면으로 가기" }}
     />
   );
 }
@@ -258,7 +258,7 @@ async function ProductDetail({ params }: { params: Promise<{ id: string }> }) {
 export default function ProductPage({ params }: PageProps<"/p/[id]">) {
   return (
     <main className={ui.page}>
-      <BackButton href="/" label="종류 고르기로 돌아가기" />
+      <BackButton href="/start" label="종류 고르기로 돌아가기" />
       <Suspense fallback={<p className="text-zinc-500">불러오는 중…</p>}>
         <ProductDetail params={params} />
       </Suspense>

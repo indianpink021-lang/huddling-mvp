@@ -60,7 +60,7 @@ export function LoadFailed({ what, error }: { what: string; error: { message: st
     <EmptyState
       title={`${what} 불러오지 못했어요`}
       desc="잠시 뒤 다시 열어 주세요."
-      action={{ href: "/", label: "첫 화면으로 가기" }}
+      action={{ href: "/start", label: "첫 화면으로 가기" }}
     />
   );
 }

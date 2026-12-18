@@ -18,7 +18,7 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
         <button type="button" onClick={() => retry()} className={`${ui.secondaryButton} mt-6`}>
           다시 불러오기
         </button>
-        <Link href="/" className={`${ui.secondaryButton} mt-3`}>
+        <Link href="/start" className={`${ui.secondaryButton} mt-3`}>
           첫 화면으로 가기
         </Link>
       </EmptyState>
