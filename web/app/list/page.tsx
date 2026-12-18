@@ -1,7 +1,7 @@
 // 내 리스트: "리스트에 저장하기"를 누른 제품을 모아 본다 (2026-12-15 추가, 05_decisions.md 10번 고침)
 // 주소: /list
 // 로그인이 없어서 이 기기(쿠키의 익명 번호)에 저장한 것만 보인다. 다른 기기나 쿠키를 지우면 보이지 않는다.
-// 상태: ① 저장한 제품이 있음 ② 저장한 제품이 없음
+// 상태: ① 저장한 제품이 있음(위에 공유하기·글로 복사) ② 저장한 제품이 없음
 // 모양: 종류 목록과 같은 흰 카드를 최근에 저장한 순서로 쌓는다(docs/07_design.md 9장).
 import Link from "next/link";
 import { cookies } from "next/headers";
@@ -11,6 +11,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { Count, EmptyState, HomeLink, LoadFailed, ui } from "../ui";
 import { HistoryBackButton } from "../back-button";
+import { ListExport } from "./list-export";
 
 // 요청할 때마다 DB에서 새로 읽는다. cacheComponents 설정 때문에 <Suspense> 안에서 읽어야 한다.
 async function SavedProducts() {
@@ -56,23 +57,26 @@ async function SavedProducts() {
     );
   }
 
-  // ① 저장한 제품이 있음
+  // ① 저장한 제품이 있음: 위에 내보내기(공유하기·글로 복사), 아래에 카드
   return (
-    <ol className="space-y-4">
-      {products.map((product) => (
-        <li key={product.product_id}>
-          <Link
-            href={`/p/${product.product_id}`}
-            className={`${ui.card} ${ui.cardHover} block text-ink active:scale-[0.99]`}
-          >
-            <span className="block text-[20px] font-extrabold leading-snug">{product.display_name}</span>
-            <span className="mt-3 block">
-              <Count n={product.video_count} />
-            </span>
-          </Link>
-        </li>
-      ))}
-    </ol>
+    <>
+      <ListExport items={products.map((p) => ({ name: p.display_name, videoCount: p.video_count }))} />
+      <ol className="space-y-4">
+        {products.map((product) => (
+          <li key={product.product_id}>
+            <Link
+              href={`/p/${product.product_id}`}
+              className={`${ui.card} ${ui.cardHover} block text-ink active:scale-[0.99]`}
+            >
+              <span className="block text-[20px] font-extrabold leading-snug">{product.display_name}</span>
+              <span className="mt-3 block">
+                <Count n={product.video_count} />
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
